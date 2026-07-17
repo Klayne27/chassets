@@ -468,10 +468,31 @@ deploy steps.
    load-more pagination. Verified: smoke suite extended to **47 checks** (balance math for
    all types incl. credit + transfers, edit/delete reversal, anchor/recalculate, filters,
    guards) all passing; `vite build` green.
-5. ⬜ **Budgets + stats + dashboard + charts** *(next up)* — Budget model/routes, all `/api/stats/*`
-   pipelines, dashboard (balances, month spend vs budget, recent activity, monthly
-   summary), Recharts wrappers, budget page with progress bars.
-6. **Calendar page** — `/api/stats/calendar`, month grid, day drill-down sheet.
+5. ✅ **Budgets + stats + dashboard + charts** — *COMPLETE (2026-07-17).* Budget model
+   (one doc per category, `notified*` stamps reserved for phase 7) + routes (`GET /api/budgets`
+   joined with month-to-date spend, `PUT`/`DELETE /api/budgets/:categoryId`, expense-only +
+   positive-amount guards). Full `statsService` on Mongo aggregation pipelines with all seven
+   `/api/stats/*` endpoints (summary, by-category, by-tag, budget-vs-actual, balance-history,
+   income-vs-expense, monthly-summary); all date bucketing pinned to `Asia/Manila`.
+   `balance-history` seeds its opening balance from `startingBalance` + all pre-range history
+   and carries a running total per Manila day (net worth across accounts, or a single
+   account's own line with credit "owed" sign), ending exactly at the live balance.
+   Frontend: **dataviz skill applied** — validated 8-slot categorical palette (reference
+   instance, re-validated against both app surfaces #fffdf8/#2c243f) in `lib/chartColors.js`,
+   entity-stable slot assignment by category creation order (never by rank), extras fold into
+   a gray "Other", income/expense as the validated blue/rose pair (red/green fails deutan).
+   Recharts wrappers (`CategoryDonut` with value-sorted labeled legend, `BalanceLine` area,
+   `IncomeExpenseBars`, `TagBars`, shared `ChartTooltip`) reading CSS tokens + a `useIsDark`
+   observer so they re-theme; every chart carries labeled legends/values (relief rule for the
+   sub-3:1 slots), thin marks, 2px surface gaps. Budgets page (month nav, overall + per-
+   category progress with under/near/over states, BudgetForm) and a fully rebuilt Dashboard
+   (total balance, account cards, monthly recap with vs-prev deltas, budget snapshot with
+   over-budget list, donut + net-worth + income/expense charts, quick links, recent activity).
+   Verified: smoke suite extended to **61 checks** (budget upsert/guards/join, all stats
+   endpoints incl. the invariant that balance-history ends at live net worth) passing;
+   `vite build` green; **charts rendered headless via Edge and visually eyeballed** in both
+   light and dark (no collisions/overflow, colors distinct and mode-stable).
+6. ⬜ **Calendar page** *(next up)* — `/api/stats/calendar`, month grid, day drill-down sheet.
 7. **Recurring + scheduler + push** — RecurringCharge model/UI, `runDueTasks()` with
    atomic claim + catch-up, lazy fallback middleware, web-push setup, subscribe flow,
    auto-post / reminder / budget / low-balance notifications.

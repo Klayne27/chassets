@@ -22,6 +22,7 @@ const invalidateAll = (qc) => {
   qc.invalidateQueries({ queryKey: ['transactions'] });
   qc.invalidateQueries({ queryKey: ['accounts'] });
   qc.invalidateQueries({ queryKey: ['stats'] });
+  qc.invalidateQueries({ queryKey: ['budgets'] });
 };
 
 export const useCreateTransaction = () => {

@@ -44,6 +44,24 @@ export const uploadsApi = {
   },
 };
 
+export const budgetsApi = {
+  list: (month) => api.get('/budgets', { params: { month } }).then((r) => r.data),
+  upsert: (categoryId, amount) =>
+    api.put(`/budgets/${categoryId}`, { amount }).then((r) => r.data),
+  remove: (categoryId) => api.delete(`/budgets/${categoryId}`).then((r) => r.data),
+};
+
+export const statsApi = {
+  summary: (params) => api.get('/stats/summary', { params }).then((r) => r.data),
+  byCategory: (params) => api.get('/stats/by-category', { params }).then((r) => r.data),
+  byTag: (params) => api.get('/stats/by-tag', { params }).then((r) => r.data),
+  balanceHistory: (params) => api.get('/stats/balance-history', { params }).then((r) => r.data),
+  incomeVsExpense: (months) =>
+    api.get('/stats/income-vs-expense', { params: { months } }).then((r) => r.data),
+  monthlySummary: (month) =>
+    api.get('/stats/monthly-summary', { params: { month } }).then((r) => r.data),
+};
+
 export const tagsApi = {
   list: () => api.get('/tags').then((r) => r.data),
   create: (body) => api.post('/tags', body).then((r) => r.data),

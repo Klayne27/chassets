@@ -12,3 +12,12 @@ export const pesosToCentavos = (value) => {
 // For pre-filling form inputs.
 export const centavosToPesos = (centavos) =>
   centavos === null || centavos === undefined ? '' : (centavos / 100).toFixed(2);
+
+// Compact for axis ticks / direct labels: ₱1.2k, ₱3.4M
+export const formatCompact = (centavos) => {
+  const v = (centavos || 0) / 100;
+  const abs = Math.abs(v);
+  if (abs >= 1_000_000) return `₱${(v / 1_000_000).toFixed(1)}M`;
+  if (abs >= 1_000) return `₱${(v / 1_000).toFixed(1)}k`;
+  return `₱${Math.round(v)}`;
+};

@@ -12,6 +12,8 @@ import categoriesRouter from './routes/categories.js';
 import tagsRouter from './routes/tags.js';
 import transactionsRouter from './routes/transactions.js';
 import uploadsRouter from './routes/uploads.js';
+import budgetsRouter from './routes/budgets.js';
+import statsRouter from './routes/stats.js';
 
 const app = express();
 
@@ -31,6 +33,8 @@ app.use('/api/categories', categoriesRouter);
 app.use('/api/tags', tagsRouter);
 app.use('/api/transactions', transactionsRouter);
 app.use('/api/uploads', uploadsRouter);
+app.use('/api/budgets', budgetsRouter);
+app.use('/api/stats', statsRouter);
 
 app.use(notFound);
 app.use(errorHandler);

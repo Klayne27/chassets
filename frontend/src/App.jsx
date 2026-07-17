@@ -12,6 +12,7 @@ import { useThemeStore, applyThemeToDom } from './stores/themeStore.js';
 const AccountsPage = lazy(() => import('./features/accounts/AccountsPage.jsx'));
 const ProfilePage = lazy(() => import('./features/profile/ProfilePage.jsx'));
 const TransactionsPage = lazy(() => import('./features/transactions/TransactionsPage.jsx'));
+const BudgetsPage = lazy(() => import('./features/budgets/BudgetsPage.jsx'));
 
 function useThemeEffect() {
   const theme = useThemeStore((s) => s.theme);
@@ -37,7 +38,7 @@ export default function App() {
             <Route index element={<DashboardPage />} />
             <Route path="transactions" element={<TransactionsPage />} />
             <Route path="calendar" element={<ComingSoon title="Calendar" />} />
-            <Route path="budgets" element={<ComingSoon title="Budgets" />} />
+            <Route path="budgets" element={<BudgetsPage />} />
             <Route path="accounts" element={<AccountsPage />} />
             <Route path="recurring" element={<ComingSoon title="Recurring" />} />
             <Route path="loans" element={<ComingSoon title="Loans" />} />

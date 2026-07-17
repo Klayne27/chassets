@@ -215,6 +215,63 @@ const run = async () => {
   const tagged = r.data.items.find((t) => t._id === taggedTx);
   check('tag delete pulls from transactions', tagged.tagIds.length === 0);
 
+  // ---- phase 5: budgets + stats ----
+  // Current state: expenses 30000 (Food, wallet) + 10000 (Food, cc) + 1000
+  // (Food, wallet) = 41000; no income; one 15000 transfer; all dated today.
+  r = await req('PUT', `/budgets/${foodId}`, { amount: 0 });
+  check('budget rejects zero', r.status === 400);
+  r = await req('PUT', `/budgets/${salaryId}`, { amount: 10000 });
+  check('budget rejects income category', r.status === 400);
+  r = await req('PUT', `/budgets/${foodId}`, { amount: 50000 });
+  check('budget upsert', r.status === 200 && r.data.amount === 50000);
+  r = await req('PUT', `/budgets/${foodId}`, { amount: 60000 });
+  check('budget re-upsert updates', r.status === 200 && r.data.amount === 60000);
+  r = await req('GET', '/budgets');
+  check(
+    'budgets joined with spent',
+    r.status === 200 && r.data.items.length === 1 && r.data.items[0].spent === 41000
+  );
+
+  r = await req('GET', '/stats/summary');
+  check('summary totals', r.data.expense === 41000 && r.data.income === 0 && r.data.net === -41000);
+  r = await req('GET', '/stats/by-category');
+  check(
+    'by-category totals',
+    r.data.length === 1 && r.data[0].name === 'Food' && r.data[0].total === 41000
+  );
+  r = await req('GET', '/stats/by-tag');
+  check('by-tag empty after tag cleanup', r.data.length === 0);
+  r = await req('GET', '/stats/budget-vs-actual');
+  check('budget-vs-actual mirrors budgets', r.data.items[0].spent === 41000);
+  r = await req('GET', '/stats/income-vs-expense?months=2');
+  check(
+    'income-vs-expense fills months',
+    r.data.length === 2 && r.data[1].expense === 41000 && r.data[1].income === 0
+  );
+  r = await req('GET', '/stats/monthly-summary');
+  check(
+    'monthly summary + top categories',
+    r.data.expense === 41000 && r.data.topCategories[0]?.name === 'Food'
+  );
+
+  // Net-worth history must end exactly at Σ(cash/debit) − Σ(credit owed)
+  r = await req('GET', '/accounts?includeArchived=true');
+  const expectedNet = r.data.reduce(
+    (sum, a) => sum + (a.type === 'credit' ? -a.balance : a.balance),
+    0
+  );
+  r = await req('GET', '/stats/balance-history');
+  const lastPoint = r.data[r.data.length - 1];
+  check('balance history ends at live net worth', lastPoint?.balance === expectedNet);
+  r = await req('GET', `/stats/balance-history?accountId=${walletId}`);
+  check(
+    'single-account history ends at live balance',
+    r.data[r.data.length - 1]?.balance === (await balanceOf(walletId))
+  );
+
+  r = await req('DELETE', `/budgets/${foodId}`);
+  check('budget delete', r.status === 200);
+
   server.close();
   await mongoose.disconnect();
   await mem.stop();
