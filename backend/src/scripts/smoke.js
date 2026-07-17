@@ -1,0 +1,227 @@
+// End-to-end smoke test against an in-memory MongoDB: npm run smoke
+// Exercises phases 2-3: PIN setup/unlock/lockout/change, accounts, categories, tags.
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import mongoose from 'mongoose';
+
+let passed = 0;
+const check = (name, cond) => {
+  if (cond) {
+    passed += 1;
+    console.log(`  ok  ${name}`);
+  } else {
+    console.error(`FAIL  ${name}`);
+    process.exitCode = 1;
+  }
+};
+
+const run = async () => {
+  const mem = await MongoMemoryServer.create();
+  process.env.MONGODB_URI = mem.getUri('budget');
+
+  const { config } = await import('../config/env.js');
+  config.mongoUri = process.env.MONGODB_URI;
+  const { default: app } = await import('../app.js');
+  const { ensureSeeded } = await import('../services/seedService.js');
+
+  await mongoose.connect(config.mongoUri);
+  await ensureSeeded();
+
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}/api`;
+  let token = '';
+
+  const req = async (method, path, body, useToken = true) => {
+    const res = await fetch(base + path, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(useToken && token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {}
+    return { status: res.status, data };
+  };
+
+  // health + auth guard
+  let r = await req('GET', '/health', null, false);
+  check('health ok', r.status === 200 && r.data.ok && r.data.db === 'connected');
+  r = await req('GET', '/accounts', null, false);
+  check('accounts requires auth', r.status === 401);
+
+  // first-run setup
+  r = await req('GET', '/auth/status');
+  check('status uninitialized', r.status === 200 && r.data.initialized === false);
+  r = await req('POST', '/auth/setup', { pin: '12', name: 'Test' });
+  check('setup rejects short pin', r.status === 400);
+  r = await req('POST', '/auth/setup', { pin: '2468', name: 'Test' });
+  check('setup returns token', r.status === 201 && Boolean(r.data.token));
+  r = await req('POST', '/auth/setup', { pin: '1357' });
+  check('second setup blocked', r.status === 409);
+
+  // unlock + lockout backoff
+  r = await req('POST', '/auth/unlock', { pin: '0000' });
+  check('wrong pin 401 w/ attemptsLeft', r.status === 401 && r.data.error.attemptsLeft === 4);
+  for (let i = 0; i < 4; i += 1) r = await req('POST', '/auth/unlock', { pin: '0000' });
+  check('5th failure locks out', r.status === 429 && r.data.error.retryAfterMs > 0);
+  r = await req('POST', '/auth/unlock', { pin: '2468' });
+  check('locked out even with right pin', r.status === 429);
+
+  // reset lockout directly (can't wait 30s in a smoke test)
+  const { default: User } = await import('../models/User.js');
+  await User.updateOne({}, { failedAttempts: 0, lockedUntil: null });
+  r = await req('POST', '/auth/unlock', { pin: '2468' });
+  check('unlock works after lockout clears', r.status === 200 && Boolean(r.data.token));
+  token = r.data.token;
+
+  // change pin
+  r = await req('POST', '/auth/change-pin', { currentPin: '9999', newPin: '1111' });
+  check('change-pin rejects wrong current', r.status === 401);
+  r = await req('POST', '/auth/change-pin', { currentPin: '2468', newPin: '135790' });
+  check('change-pin works', r.status === 200);
+  r = await req('POST', '/auth/unlock', { pin: '135790' });
+  check('unlock with new 6-digit pin', r.status === 200);
+  token = r.data.token;
+
+  // me
+  r = await req('GET', '/me');
+  check('me returns name', r.status === 200 && r.data.name === 'Test');
+  r = await req('PATCH', '/me', { name: 'Mahal' });
+  check('me updates name', r.status === 200 && r.data.name === 'Mahal');
+
+  // seeds
+  r = await req('GET', '/tags');
+  check('4 seeded tags', r.status === 200 && r.data.length === 4);
+  r = await req('GET', '/categories');
+  check('8 seeded categories', r.status === 200 && r.data.length === 8);
+
+  // accounts CRUD (amounts in centavos)
+  r = await req('POST', '/accounts', { name: 'GCash', type: 'debit', balance: 150050 });
+  check('account created', r.status === 201 && r.data.balance === 150050);
+  const accountId = r.data._id;
+  r = await req('POST', '/accounts', {
+    name: 'CC',
+    type: 'credit',
+    balance: 20000,
+    creditLimit: 1000000,
+  });
+  check('credit account keeps limit', r.status === 201 && r.data.creditLimit === 1000000);
+  r = await req('PATCH', `/accounts/${accountId}`, { name: 'GCash Main', balance: 99900 });
+  check('account updated', r.status === 200 && r.data.name === 'GCash Main' && r.data.balance === 99900);
+  r = await req('DELETE', `/accounts/${accountId}`);
+  check('account archived (soft)', r.status === 200 && r.data.isArchived === true);
+  r = await req('GET', '/accounts');
+  check('archived hidden from list', r.status === 200 && r.data.length === 1);
+
+  // categories + tags CRUD, case-insensitive uniqueness
+  r = await req('POST', '/categories', { name: 'Groceries', kind: 'expense' });
+  check('category created', r.status === 201);
+  r = await req('POST', '/categories', { name: 'groceries', kind: 'expense' });
+  check('duplicate category name blocked', r.status === 409);
+  r = await req('POST', '/tags', { name: 'gifts' });
+  check('tag created', r.status === 201);
+  r = await req('DELETE', `/tags/${r.data._id}`);
+  check('tag deleted', r.status === 200);
+
+  // ---- phase 4: transactions & balance math ----
+  r = await req('GET', '/categories');
+  const foodId = r.data.find((c) => c.name === 'Food')._id;
+  const salaryId = r.data.find((c) => c.name === 'Salary')._id;
+  r = await req('GET', '/accounts');
+  const ccId = r.data.find((a) => a.type === 'credit')._id; // owed 20000, limit 1000000
+  r = await req('POST', '/accounts', { name: 'Wallet', type: 'cash', balance: 100000 });
+  const walletId = r.data._id;
+
+  // validation
+  r = await req('POST', '/transactions', { type: 'expense', amount: 5000, accountId: walletId });
+  check('expense requires category', r.status === 400);
+  r = await req('POST', '/transactions', {
+    type: 'transfer', amount: 5000, accountId: walletId, toAccountId: walletId,
+  });
+  check('transfer to same account blocked', r.status === 400);
+  r = await req('POST', '/transactions', {
+    type: 'expense', amount: 0, accountId: walletId, categoryId: foodId,
+  });
+  check('zero amount blocked', r.status === 400);
+
+  // cash expense / income
+  r = await req('POST', '/transactions', {
+    type: 'expense', amount: 25000, accountId: walletId, categoryId: foodId, note: 'jollibee',
+  });
+  check('expense created', r.status === 201);
+  const e1 = r.data._id;
+  r = await req('POST', '/transactions', {
+    type: 'income', amount: 50000, accountId: walletId, categoryId: salaryId,
+  });
+  const i1 = r.data._id;
+  const balanceOf = async (id) =>
+    (await req('GET', '/accounts')).data.find((a) => a._id === id)?.balance;
+  check('cash: expense − / income +', (await balanceOf(walletId)) === 125000);
+
+  // credit: expense grows owed; transfer in (payment) shrinks it
+  r = await req('POST', '/transactions', {
+    type: 'expense', amount: 10000, accountId: ccId, categoryId: foodId,
+  });
+  check('credit expense grows owed', (await balanceOf(ccId)) === 30000);
+  r = await req('POST', '/transactions', {
+    type: 'transfer', amount: 15000, accountId: walletId, toAccountId: ccId,
+  });
+  check('transfer: source −15000', (await balanceOf(walletId)) === 110000);
+  check('transfer: credit owed −15000', (await balanceOf(ccId)) === 15000);
+
+  // edit reverses old effects then applies new
+  r = await req('PATCH', `/transactions/${e1}`, { amount: 30000 });
+  check('edit adjusts balance', r.status === 200 && (await balanceOf(walletId)) === 105000);
+  // delete reverses
+  r = await req('DELETE', `/transactions/${i1}`);
+  check('delete reverses balance', r.status === 200 && (await balanceOf(walletId)) === 55000);
+
+  // balance correction shifts the anchor; recalculate agrees with it
+  r = await req('PATCH', `/accounts/${walletId}`, { balance: 60000 });
+  check('balance correction applied', r.data.balance === 60000);
+  r = await req('POST', `/accounts/${walletId}/recalculate`);
+  check('recalculate preserves correction', r.data.balance === 60000);
+  r = await req('POST', `/accounts/${ccId}/recalculate`);
+  check('recalculate credit matches running', r.data.balance === 15000);
+
+  // list + filters
+  r = await req('GET', '/transactions');
+  check('list shape', r.status === 200 && Array.isArray(r.data.items) && r.data.total === 3);
+  r = await req('GET', `/transactions?type=transfer`);
+  check('filter by type', r.data.total === 1);
+  r = await req('GET', `/transactions?categoryId=${foodId}`);
+  check('filter by category', r.data.total === 2);
+  r = await req('GET', `/transactions?accountId=${ccId}`);
+  check('account filter includes transfer dest', r.data.total === 2);
+  r = await req('GET', `/transactions?q=jolli`);
+  check('note search', r.data.total === 1);
+  r = await req('GET', `/transactions?to=${new Date(Date.now() - 86400000).toISOString()}`);
+  check('date range filter', r.data.total === 0);
+
+  // guards
+  r = await req('DELETE', `/categories/${foodId}`);
+  check('category with transactions blocked', r.status === 409);
+  r = await req('POST', '/tags', { name: 'temp-tag' });
+  const tempTagId = r.data._id;
+  r = await req('POST', '/transactions', {
+    type: 'expense', amount: 1000, accountId: walletId, categoryId: foodId, tagIds: [tempTagId],
+  });
+  const taggedTx = r.data._id;
+  await req('DELETE', `/tags/${tempTagId}`);
+  r = await req('GET', '/transactions?limit=100');
+  const tagged = r.data.items.find((t) => t._id === taggedTx);
+  check('tag delete pulls from transactions', tagged.tagIds.length === 0);
+
+  server.close();
+  await mongoose.disconnect();
+  await mem.stop();
+  console.log(`\n${passed} checks passed${process.exitCode ? ' (with failures)' : ''}`);
+};
+
+run().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

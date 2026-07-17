@@ -1,0 +1,332 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------------------
+   Semantic theme tokens — space-separated RGB channels so Tailwind opacity
+   modifiers (text-content/60) keep working. Dark mode is fixed here, at the
+   token level, instead of per-utility dark: variants.
+
+   Language: neobrutalist pastel. Flat lilac page, warm-white cards with
+   thick ink outlines and hard offset shadows, vivid rose + butter accents.
+   Dark mode swaps to a deep violet night with light outlines.
+--------------------------------------------------------------------------- */
+:root {
+  --surface: 216 199 239; /* flat lilac — page background  */
+  --surface-2: 255 253 250; /* warm white — cards, modals, popovers */
+  --content: 26 21 31; /* ink — primary text */
+  --line: 26 21 31; /* outlines are ink, always visible */
+  --shadow-ink: 26 21 31; /* hard offset shadow color */
+  --accent: 236 90 141; /* vivid rose — CTAs, highlights */
+  --accent-2: 247 207 84; /* butter yellow — secondary pop */
+  --danger: 226 72 72; /* flat red — destructive actions */
+  --success: 111 191 79; /* flat green — confirmations */
+  --star: 255 255 255;
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------------------
+   Alternate accent themes (pastel pink above is the default). Selected via
+   data-theme on <html>; persisted in the theme store. Each swaps the accent
+   pair + the light-mode page surface; dark mode below re-overrides surface.
+--------------------------------------------------------------------------- */
+:root[data-theme='blue'] {
+  --surface: 197 221 245; /* pastel blue page */
+  --accent: 147 191 234; /* pastel-blue-dark */
+  --accent-2: 245 185 126; /* peach */
+}
+
+:root[data-theme='lavender'] {
+  --surface: 216 199 239; /* lilac page */
+  --accent: 179 148 224; /* lavender-dark */
+  --accent-2: 247 207 84; /* butter */
+}
+
+:root[data-theme='mint'] {
+  --surface: 207 230 223; /* mint page */
+  --accent: 96 186 150; /* deep mint */
+  --accent-2: 247 207 84; /* butter */
+}
+
+.dark {
+  --surface: 30 24 44; /* deep violet night */
+  --surface-2: 44 36 63;
+  --content: 240 234 246;
+  --line: 240 234 246; /* light outlines on dark */
+  --shadow-ink: 240 234 246;
+  --danger: 240 106 106;
+  --success: 141 214 112;
+  --star: 240 234 246;
+  color-scheme: dark; /* native date pickers, selects, scrollbars */
+}
+
+/* Theme blocks above out-specify .dark for --surface; restore the night page. */
+:root.dark[data-theme='blue'],
+:root.dark[data-theme='lavender'],
+:root.dark[data-theme='mint'] {
+  --surface: 30 24 44;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  /* Always reserve the scrollbar's space so the centered column doesn't shift
+     between scrollable and short pages (or when a modal locks scroll).
+     scrollbar-gutter is the clean modern path; overflow-y:scroll is the
+     universal fallback for browsers that don't support it (older Safari). */
+  scrollbar-gutter: stable;
+  overflow-y: scroll;
+}
+
+body {
+  @apply bg-surface text-content font-body transition-colors duration-500;
+}
+
+::selection {
+  background: rgb(var(--accent) / 0.4);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--accent)) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--accent) / 0.8);
+  border-radius: 999px;
+}
+
+/* The tailwind config maps animate-shake to a "shake" keyframe that wasn't
+   defined there — the keyframe lives here instead (wrong-PIN feedback etc.). */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(8px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Surfaces
+--------------------------------------------------------------------------- */
+
+.navbar {
+  @apply backdrop-blur-md bg-surface-2/90 border-line;
+}
+
+.bottom-nav-cutout {
+  @apply backdrop-blur-md bg-surface-2/95;
+
+  border-radius: 1.75rem;
+
+  /* The notch is now shallower (28px instead of 38px) and wider at the bottom */
+  -webkit-mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='40'%3E%3Cpath d='M0,0 L10,0 C30,0 40,28 65,28 C90,28 100,0 120,0 L130,0 L130,40 L0,40 Z' fill='black'/%3E%3C/svg%3E"),
+    linear-gradient(black, black),
+    linear-gradient(black, black),
+    linear-gradient(black, black);
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='40'%3E%3Cpath d='M0,0 L10,0 C38,0 30,38 65,38 C100,38 92,0 120,0 L130,0 L130,40 L0,40 Z' fill='black'/%3E%3C/svg%3E"),
+    linear-gradient(black, black),
+    linear-gradient(black, black),
+    linear-gradient(black, black);
+
+  /* Adjusted to match the new 130px width (65px half - 5px overlap = 60px) */
+  -webkit-mask-size:
+    130px 40px,
+    calc(50% - 60px) 100%,
+    calc(50% - 60px) 100%,
+    100% calc(100% - 39px);
+  mask-size:
+    130px 40px,
+    calc(50% - 60px) 100%,
+    calc(50% - 60px) 100%,
+    100% calc(100% - 39px);
+
+  -webkit-mask-position:
+    top center,
+    top left,
+    top right,
+    bottom center;
+  mask-position:
+    top center,
+    top left,
+    top right,
+    bottom center;
+
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* One card language: warm white, thick ink outline, hard offset shadow. */
+.card-base {
+  @apply rounded-2xl bg-surface-2 border-2 border-line shadow-soft;
+}
+
+/* Legacy gradient-text class — neobrutalism wants solid chunky ink. */
+.text-gradient {
+  color: rgb(var(--content));
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------------------
+   Buttons — pill shapes, thick outlines, press-in physics: the shadow
+   collapses and the button shifts into it, like pushing a sticker down.
+--------------------------------------------------------------------------- */
+
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-bold text-ink
+    bg-accent border-2 border-line shadow-soft
+    transition-all duration-150 ease-out-soft
+    hover:-translate-y-0.5 hover:shadow-lift
+    active:translate-x-[2px] active:translate-y-[2px] active:shadow-press
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface
+    disabled:opacity-50 disabled:pointer-events-none;
+}
+
+.btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-bold
+    bg-surface-2 text-content border-2 border-line shadow-soft
+    transition-all duration-150 ease-out-soft
+    hover:-translate-y-0.5 hover:shadow-lift hover:bg-accent-2/40
+    active:translate-x-[2px] active:translate-y-[2px] active:shadow-press
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface
+    disabled:opacity-50 disabled:pointer-events-none;
+}
+
+.btn-danger {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-bold text-ink
+    bg-danger border-2 border-line shadow-soft
+    transition-all duration-150 ease-out-soft
+    hover:-translate-y-0.5 hover:shadow-lift
+    active:translate-x-[2px] active:translate-y-[2px] active:shadow-press
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2 focus-visible:ring-offset-surface
+    disabled:opacity-50 disabled:pointer-events-none;
+}
+
+/* Small circular icon actions (close, edit, pin, chevrons…). */
+.icon-btn {
+  @apply p-2 rounded-full text-content-muted
+    transition-all duration-150 ease-out-soft
+    hover:bg-content/10 hover:text-content active:scale-90
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent
+    disabled:opacity-40 disabled:pointer-events-none;
+}
+
+.icon-btn-danger {
+  @apply p-2 rounded-full text-content-faint
+    transition-all duration-150 ease-out-soft
+    hover:bg-danger/15 hover:text-danger active:scale-90
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger
+    disabled:opacity-40 disabled:pointer-events-none;
+}
+
+/* ---------------------------------------------------------------------------
+   Badges, labels, segmented controls
+--------------------------------------------------------------------------- */
+
+/* Inverted "sticker" pill — ink chip with light text, like the ref's kWh tags. */
+.badge {
+  @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-content text-surface-2;
+}
+
+.badge-solid {
+  @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold text-ink bg-accent-2 border border-line;
+}
+
+.section-label {
+  @apply text-[11px] font-bold uppercase tracking-[0.14em] text-content/60;
+}
+
+/* Segmented control: .seg wraps .seg-btn's; the active one renders a
+   motion.span.seg-thumb behind its label (layoutId handles the slide).
+   Active chip = inverted ink pill, straight from the reference. */
+.seg {
+  @apply relative flex rounded-full bg-surface-2 border-2 border-line p-1 shadow-soft;
+}
+
+.seg-btn {
+  @apply relative flex-1 flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold
+    transition-colors duration-200 text-content-muted hover:text-content
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+.seg-btn-active {
+  @apply text-surface-2 hover:text-surface-2;
+}
+
+.seg-thumb {
+  @apply absolute inset-0 rounded-full bg-content;
+}
+
+/* ---------------------------------------------------------------------------
+   Inputs
+--------------------------------------------------------------------------- */
+
+/* In @layer components so per-input padding utilities (pl-9/pl-10/pr-10 used
+   with leading icons) win over the base px-4 — otherwise the icon overlaps the
+   placeholder text. */
+@layer components {
+  /* No transform on focus: a focus translate creates a stacking context that
+     paints the opaque input above its absolutely-positioned leading icon. */
+  .input-field {
+    @apply w-full rounded-xl border-2 border-line bg-surface-2 font-medium
+      px-4 py-2.5 outline-none transition-all duration-150 ease-out-soft
+      placeholder:text-content/40 placeholder:font-normal
+      focus:shadow-soft;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Loading
+--------------------------------------------------------------------------- */
+
+/* Shimmer skeleton — a light band sweeping across an ink-tinted base. */
+.skeleton {
+  @apply relative overflow-hidden rounded-xl bg-content/10 border-2 border-line/20;
+}
+.skeleton::after {
+  content: '';
+  @apply absolute inset-0 animate-shimmer motion-reduce:hidden;
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(var(--surface-2) / 0.7) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+}
+
+/* The app shell is a phone-width column; pages just pad inside it. */
+.page-container {
+  @apply w-full px-4 py-6;
+}
+
+/* While a modal/sheet is open, its full-screen backdrop-blur would otherwise
+   re-blur the animated background every frame — the main cause of open-lag
+   on mobile. Pausing only the background's CSS animations makes the blurred
+   backdrop cacheable; it's invisible behind the dark scrim anyway, and
+   framer-motion (JS-driven) open animations are unaffected. */
+.overlay-open .cosmic-bg,
+.overlay-open .cosmic-bg * {
+  animation-play-state: paused !important;
+}
