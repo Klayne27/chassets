@@ -60,6 +60,7 @@ export const statsApi = {
     api.get('/stats/income-vs-expense', { params: { granularity } }).then((r) => r.data),
   monthlySummary: (month) =>
     api.get('/stats/monthly-summary', { params: { month } }).then((r) => r.data),
+  byDay: (params) => api.get('/stats/by-day', { params }).then((r) => r.data),
   calendar: (month) => api.get('/stats/calendar', { params: { month } }).then((r) => r.data),
 };
 

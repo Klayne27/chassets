@@ -224,10 +224,9 @@ export async function incomeVsExpense(granularity = 'monthly', count) {
   return result;
 }
 
-// Per-day expense/income/count for a month's calendar grid.
+// Per-day expense/income/count for a date range.
 // [{ day:'2026-07-01', expense, income, count }] — only days with activity.
-export async function calendar(month) {
-  const { from, to, label } = monthWindow(month);
+export async function byDayRange(from, to) {
   const rows = await Transaction.aggregate([
     { $match: { ...dateMatch(from, to) } },
     {
@@ -250,7 +249,13 @@ export async function calendar(month) {
     entry.count += r.count; // transfers count toward activity but not in/out totals
     byDay.set(day, entry);
   }
-  return { month: label, days: [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)) };
+  return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
+}
+
+// The month's calendar grid rides on the same per-day aggregation.
+export async function calendar(month) {
+  const { from, to, label } = monthWindow(month);
+  return { month: label, days: await byDayRange(from, to) };
 }
 
 // Recap of a month: totals, top categories, deltas vs the month before it.

@@ -4,6 +4,7 @@ import DateRangeFilter from '../../components/ui/DateRangeFilter.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import SkeletonList from '../../components/ui/SkeletonList.jsx';
 import TransactionRow from './TransactionRow.jsx';
+import SpendDonutCard from './SpendDonutCard.jsx';
 import { useTransactions } from '../../hooks/queries/useTransactions.js';
 import { useCategories } from '../../hooks/queries/useCategories.js';
 import { useAccounts } from '../../hooks/queries/useAccounts.js';
@@ -49,6 +50,8 @@ export default function TransactionsPage() {
           <Plus className="w-4 h-4" /> Add
         </button>
       </div>
+
+      <SpendDonutCard />
 
       <DateRangeFilter />
 

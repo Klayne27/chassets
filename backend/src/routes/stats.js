@@ -57,6 +57,14 @@ router.get(
 );
 
 router.get(
+  '/by-day',
+  asyncHandler(async (req, res) => {
+    const { from, to } = stats.parseRange(req.query);
+    res.json(await stats.byDayRange(from, to));
+  })
+);
+
+router.get(
   '/calendar',
   asyncHandler(async (req, res) => {
     res.json(await stats.calendar(req.query.month));

@@ -282,6 +282,11 @@ const run = async () => {
     'calendar cell totals',
     todayCell?.expense === 41000 && todayCell?.income === 0 && todayCell?.count === 4
   );
+  r = await req('GET', '/stats/by-day');
+  check(
+    'by-day matches calendar days',
+    r.status === 200 && r.data.length === 1 && r.data[0].day === todayKey && r.data[0].expense === 41000
+  );
 
   // ---- phase 7: recurring + scheduler + push ----
   const { runDueTasks } = await import('../services/recurringService.js');

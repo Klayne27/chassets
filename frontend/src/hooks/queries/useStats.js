@@ -25,6 +25,9 @@ export const useIncomeVsExpense = (granularity = 'monthly') =>
     queryFn: () => statsApi.incomeVsExpense(granularity),
   });
 
+export const useByDay = (params) =>
+  useQuery({ queryKey: ['stats', 'by-day', params], queryFn: () => statsApi.byDay(params) });
+
 export const useCalendar = (month) =>
   useQuery({ queryKey: ['stats', 'calendar', month], queryFn: () => statsApi.calendar(month) });
 
