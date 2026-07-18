@@ -10,10 +10,10 @@
     <script>
       // Apply persisted theme before first paint to avoid a flash.
       try {
-        var stored = JSON.parse(localStorage.getItem('budget-theme') || '{}').state || {};
+        var stored = JSON.parse(localStorage.getItem('chassets-theme') || '{}').state || {};
         var theme = stored.theme || 'pink';
         if (theme !== 'pink') document.documentElement.dataset.theme = theme;
-        var mode = stored.mode || 'system';
+        var mode = stored.mode || 'light';
         var dark =
           mode === 'dark' ||
           (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);

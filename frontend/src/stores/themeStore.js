@@ -4,12 +4,12 @@ import { persist } from 'zustand/middleware';
 export const useThemeStore = create(
   persist(
     (set) => ({
-      theme: 'pink', // pink | blue | lavender | mint
-      mode: 'system', // light | dark | system
+      theme: 'pink', // any THEMES key (lib/constants.js)
+      mode: 'light', // light | dark | system — light unless she says otherwise
       setTheme: (theme) => set({ theme }),
       setMode: (mode) => set({ mode }),
     }),
-    { name: 'budget-theme' } // key also read by the inline script in index.html
+    { name: 'chassets-theme' } // key also read by the inline script in index.html
   )
 );
 
@@ -20,6 +20,12 @@ const THEME_SURFACE = {
   blue: '#c5ddf5',
   lavender: '#d8c7ef',
   mint: '#cfe6df',
+  yellow: '#f7ecc0',
+  orange: '#fadfc4',
+  red: '#f8cbc4',
+  navy: '#c9d3e8',
+  gold: '#eeddb4',
+  bronze: '#e9d3bd',
 };
 const DARK_SURFACE = '#1e162c';
 

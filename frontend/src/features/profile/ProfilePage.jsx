@@ -64,7 +64,7 @@ export default function ProfilePage() {
       <div className="card-base p-5 space-y-4">
         <div>
           <p className="section-label mb-3">Theme</p>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             {THEMES.map(({ key, label, accent }) => (
               <button
                 key={key}
@@ -109,7 +109,7 @@ export default function ProfilePage() {
       <TagManager />
 
       <p className="text-center font-hand text-xl text-content-faint pt-2">
-        made with love, for you 💌
+        made with love, for Lea Charlotte C. Garcia 💌
       </p>
 
       <ResponsiveFormShell open={pinOpen} onClose={() => setPinOpen(false)} title="Change PIN">

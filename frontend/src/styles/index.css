@@ -48,6 +48,42 @@
   --accent-2: 247 207 84; /* butter */
 }
 
+:root[data-theme='yellow'] {
+  --surface: 247 236 192; /* pastel yellow page */
+  --accent: 229 185 59; /* deep butter */
+  --accent-2: 242 158 189; /* rose pop */
+}
+
+:root[data-theme='orange'] {
+  --surface: 250 223 196; /* pastel orange page */
+  --accent: 238 143 69; /* tangerine */
+  --accent-2: 247 207 84; /* butter */
+}
+
+:root[data-theme='red'] {
+  --surface: 248 203 196; /* pastel red page */
+  --accent: 226 99 92; /* soft red */
+  --accent-2: 247 207 84; /* butter */
+}
+
+:root[data-theme='navy'] {
+  --surface: 201 211 232; /* pastel navy page */
+  --accent: 95 124 184; /* muted navy */
+  --accent-2: 245 185 126; /* peach */
+}
+
+:root[data-theme='gold'] {
+  --surface: 238 221 180; /* pastel gold page */
+  --accent: 201 153 46; /* old gold */
+  --accent-2: 179 148 224; /* lavender-dark */
+}
+
+:root[data-theme='bronze'] {
+  --surface: 233 211 189; /* pastel bronze page */
+  --accent: 181 118 63; /* bronze */
+  --accent-2: 247 207 84; /* butter */
+}
+
 .dark {
   --surface: 30 24 44; /* deep violet night */
   --surface-2: 44 36 63;
@@ -60,10 +96,9 @@
   color-scheme: dark; /* native date pickers, selects, scrollbars */
 }
 
-/* Theme blocks above out-specify .dark for --surface; restore the night page. */
-:root.dark[data-theme='blue'],
-:root.dark[data-theme='lavender'],
-:root.dark[data-theme='mint'] {
+/* Theme blocks above out-specify .dark for --surface; restore the night page
+   for every accent theme. */
+:root.dark[data-theme] {
   --surface: 30 24 44;
 }
 
