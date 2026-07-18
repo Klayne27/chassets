@@ -217,6 +217,7 @@ export default function DashboardPage() {
               { value: 'monthly', label: 'Monthly' },
               { value: 'yearly', label: 'Yearly' },
             ]}
+            className='min-w-[276px]'
             value={flowGranularity}
             onChange={setFlowGranularity}
           />

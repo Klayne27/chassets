@@ -17,6 +17,16 @@ import {
   Sparkles,
   Coffee,
   Shirt,
+  Smartphone,
+  CarFront,
+  Users,
+  Flower2,
+  Dumbbell,
+  Cookie,
+  Laptop,
+  PartyPopper,
+  Briefcase,
+  TrendingUp,
 } from 'lucide-react';
 
 // Icon names stored in the DB map to Lucide components here.
@@ -39,6 +49,16 @@ export const ICON_MAP = {
   sparkles: Sparkles,
   coffee: Coffee,
   shirt: Shirt,
+  smartphone: Smartphone,
+  'car-front': CarFront,
+  users: Users,
+  'flower-2': Flower2,
+  dumbbell: Dumbbell,
+  cookie: Cookie,
+  laptop: Laptop,
+  'party-popper': PartyPopper,
+  briefcase: Briefcase,
+  'trending-up': TrendingUp,
 };
 
 export const ICON_NAMES = Object.keys(ICON_MAP);

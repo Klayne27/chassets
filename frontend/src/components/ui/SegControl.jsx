@@ -26,9 +26,9 @@ export default function SegControl({ options, value, onChange, className = '' })
             className={`seg-btn ${active ? 'seg-btn-active' : ''}`}
             onClick={() => onChange(opt.value)}
           >
-            <span className="relative z-10 inline-flex items-center gap-1.5">
-              {opt.icon}
-              {opt.label}
+            <span className="relative z-10 flex items-center gap-1.5 min-w-0 max-w-full">
+              {opt.icon && <span className="hidden sm:inline-flex shrink-0">{opt.icon}</span>}
+              <span className="truncate">{opt.label}</span>
             </span>
           </button>
         );

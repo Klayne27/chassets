@@ -96,7 +96,7 @@ const run = async () => {
   r = await req('GET', '/tags');
   check('4 seeded tags', r.status === 200 && r.data.length === 4);
   r = await req('GET', '/categories');
-  check('8 seeded categories', r.status === 200 && r.data.length === 8);
+  check('22 seeded categories', r.status === 200 && r.data.length === 22);
 
   // accounts CRUD (amounts in centavos)
   r = await req('POST', '/accounts', { name: 'GCash', type: 'debit', balance: 150050 });
