@@ -14,7 +14,7 @@ import { THEMES } from '../../lib/constants.js';
 const MODES = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'Auto' },
+  // { value: 'system', label: 'Auto' },
 ];
 
 export default function ProfilePage() {
