@@ -17,18 +17,23 @@ async function selfPing() {
   }
 }
 
-// Posts due recurring charges + sends bill reminders. Fleshed out in phase 7 —
-// the scheduling/debounce skeleton is wired now so the keep-alive and the lazy
-// fallback middleware have their final shape.
+// Auto-posts due recurring charges + sends bill reminders. The in-flight guard
+// keeps the cron tick and the lazy fallback from overlapping; the real
+// idempotency (no double-post) is enforced by the atomic claim in
+// recurringService, not by this flag.
 export async function runDueTasks() {
   if (dueRunInFlight) return;
   dueRunInFlight = true;
   try {
-    lastDueRunAt = Date.now();
-    // phase 7: auto-post due recurring charges, send reminders
+    // Dynamic import so the scheduler module stays free of model/service deps
+    // at load time (server.js imports it before Mongo connects).
+    const { runDueTasks: run } = await import('../services/recurringService.js');
+    const posted = await run();
+    if (posted?.length) console.log(`Auto-posted ${posted.length} recurring charge(s)`);
   } catch (err) {
-    console.error('runDueTasks failed:', err);
+    console.error('runDueTasks failed:', err.message);
   } finally {
+    lastDueRunAt = Date.now();
     dueRunInFlight = false;
   }
 }

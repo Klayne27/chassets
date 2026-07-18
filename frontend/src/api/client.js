@@ -23,5 +23,7 @@ api.interceptors.response.use(
   }
 );
 
-export const apiErrorMessage = (err) =>
-  err?.response?.data?.error?.message || err?.message || 'Something went wrong';
+export const apiErrorMessage = (err) => {
+  if (err && !err.response) return "You're offline — check your connection";
+  return err?.response?.data?.error?.message || err?.message || 'Something went wrong';
+};

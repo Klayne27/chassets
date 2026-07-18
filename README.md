@@ -32,6 +32,12 @@ NEW_PIN=1234 npm run reset-pin   # uses MONGODB_URI from .env — point it at pr
 
 (PowerShell: `$env:NEW_PIN='1234'; npm run reset-pin`)
 
+## App icons
+
+`frontend/public/` holds the source SVGs and the generated PNG set (192/512/maskable/
+apple-touch). After changing the icon design, regenerate with:
+`cd frontend && npm i -D playwright-core && node scripts/make-icons.mjs`
+
 ## Deploy
 
 - **Backend → Render**: root dir `backend`, build `npm ci`, start `node src/server.js`,

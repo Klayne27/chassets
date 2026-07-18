@@ -14,6 +14,9 @@ import transactionsRouter from './routes/transactions.js';
 import uploadsRouter from './routes/uploads.js';
 import budgetsRouter from './routes/budgets.js';
 import statsRouter from './routes/stats.js';
+import recurringRouter from './routes/recurring.js';
+import pushRouter from './routes/push.js';
+import loansRouter from './routes/loans.js';
 
 const app = express();
 
@@ -35,6 +38,9 @@ app.use('/api/transactions', transactionsRouter);
 app.use('/api/uploads', uploadsRouter);
 app.use('/api/budgets', budgetsRouter);
 app.use('/api/stats', statsRouter);
+app.use('/api/recurring', recurringRouter);
+app.use('/api/push', pushRouter);
+app.use('/api/loans', loansRouter);
 
 app.use(notFound);
 app.use(errorHandler);

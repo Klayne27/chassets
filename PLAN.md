@@ -492,13 +492,83 @@ deploy steps.
    endpoints incl. the invariant that balance-history ends at live net worth) passing;
    `vite build` green; **charts rendered headless via Edge and visually eyeballed** in both
    light and dark (no collisions/overflow, colors distinct and mode-stable).
-6. ⬜ **Calendar page** *(next up)* — `/api/stats/calendar`, month grid, day drill-down sheet.
-7. **Recurring + scheduler + push** — RecurringCharge model/UI, `runDueTasks()` with
-   atomic claim + catch-up, lazy fallback middleware, web-push setup, subscribe flow,
-   auto-post / reminder / budget / low-balance notifications.
-8. **Loans** — model/routes/UI, optional linked transactions for repayments.
-9. **Profile + polish** — notification prefs, PIN change UI, low-balance thresholds UI,
-   PWA finishing (manifest/icons/offline verification), motion polish, empty states.
+6. ✅ **Calendar page** — *COMPLETE (2026-07-17).* `GET /api/stats/calendar?month=` aggregation
+   (per-Manila-day `{ day, expense, income, count }`, transfers count toward activity but not
+   in/out totals). Frontend `CalendarPage`: 7-column month grid with correct leading-blank
+   alignment, month nav (can't go past the current month), today highlighted, per-day
+   expense (danger) / income (success) compact-formatted, active-day fills, and a Spent/Earned
+   footer. `DayDetailSheet` drill-down (reuses the transactions list bracketed to one Manila
+   day, reuses `TransactionRow`, per-day totals, and an "Add" that prefills the date). Added a
+   `defaultDate` path through `TransactionSheetHost` → `TransactionForm` so day-scoped adds
+   don't trip edit mode. Verified: smoke suite **63 checks** (calendar cell totals + active-day
+   count) passing; `vite build` green; **grid rendered headless via Edge and eyeballed** in
+   light + dark (correct weekday alignment, today highlight, colored per-day amounts).
+7. ✅ **Recurring + scheduler + push** — *COMPLETE (2026-07-17).* RecurringCharge model
+   (`nextDueDate` as the single scheduling source of truth). `recurringService.runDueTasks()`
+   auto-posts every due occurrence via `transactionService` (so balance math + alerts run for
+   free), using an **atomic `findOneAndUpdate` advance of `nextDueDate` as the idempotency
+   lock** — the cron tick and the lazy fallback can never double-post — with implicit
+   **catch-up** (a charge still due after advancing is re-selected and posted on its own
+   original date, so downtime is covered) and end-date deactivation. Reminders fire once per
+   due date (`remindedForDueDate` guard) inside the `reminderDaysBefore` window.
+   `alertService`: web-push send with 410/404 subscription pruning, plus **event-driven**
+   budget-threshold (80%/100%, once each per calendar month via `notified*` stamps) and
+   low-balance (once per crossing, re-arms on recovery) checks hooked into every
+   `transactionService` create/update. `config/webpush.js` VAPID setup (no-op until keys
+   set). Routes: recurring CRUD + `POST /:id/post-now`; `GET /api/push/public-key`,
+   `POST`/`DELETE /api/push/subscribe` (endpoint-upsert, no dupes). Scheduler now delegates
+   `runDueTasks` to the service (dynamic import so the module loads before Mongo connects).
+   Frontend: recurring/push APIs + hooks, `lib/push.js` (VAPID key decode, subscribe/
+   unsubscribe, permission flow), RecurringPage (due-status cards, "Post now", active/paused)
+   + RecurringForm (type/frequency/category/tags/start-date/reminder), and a Profile
+   NotificationsCard (push on/off toggle + the four per-type preference switches).
+   Verified: smoke suite **82 checks** (auto-post, no-double-post on re-run, catch-up posting
+   exactly 3 missed occurrences, post-now, recurring CRUD, push subscribe/upsert/store-once/
+   unsubscribe) passing; a throwaway VAPID-configured run confirmed `sendNotification` fires
+   the correct payload (`₱50.00 posted for Netflix`) on auto-post; `vite build` green.
+8. ✅ **Loans** — *COMPLETE (2026-07-17).* Loan model (person, lent/borrowed, principal,
+   embedded repayments with per-item `transactionId`, stored derived status, optional
+   `accountId` link). `loanService`: linking an account creates real transactions through
+   `transactionService` (origination = money out for "lent" / in for "borrowed"; repayments
+   mirror it) on a system **"Loans" category auto-created on demand** (case-insensitive
+   lookup), so balances, stats, and the transactions list all stay true. Overpay guard
+   (can't repay past the remainder), principal locked once repayments exist (else a
+   principal edit also updates the linked origination tx), manual settle ("forgive the
+   rest") / reopen, repayment delete + loan delete reverse every linked transaction
+   (best-effort if one was already removed). Routes: loans CRUD +
+   `POST /:id/repayments` + `DELETE /:id/repayments/:repaymentId`.
+   Frontend: LoansPage (owed-to-you / you-owe summary, Open|Settled seg filter, avatar
+   cards with repayment progress + overdue flag), LoanForm (direction, optional account
+   link with plain-language labels, due-back date), LoanDetailSheet (remaining + progress,
+   repayment history with per-item delete, inline add-repayment, Settle/Reopen, delete) —
+   detail state derived from the query cache by id so it always shows fresh data.
+   Verified: smoke suite **101 checks** (linked lent/borrowed balance effects, Loans
+   category auto-create, partial repay, overpay guard, principal lock, full-repay
+   auto-settle, repayment-delete reversal + reopen, unlinked no-op, manual settle, loan
+   delete reversing all linked txs) passing; `vite build` green.
+9. ✅ **Profile + polish** — *COMPLETE (2026-07-18).* Earlier phases already delivered the
+   Profile page's notification prefs (phase 7), PIN change (phase 2), and low-balance
+   threshold UI (phase 3); this phase finished the PWA + polish items:
+   **VAPID keys generated** into `backend/.env` (subject = owner email — copy the same three
+   vars to Render on deploy). **Offline hardening**: the lock screen no longer falls into
+   "Create your PIN" when the status request fails — it shows a "Can't reach the server" +
+   retry card — and network-level Axios errors now read "You're offline — check your
+   connection". **PWA icons**: real PNG set (192/512 transparent, 512 maskable full-bleed,
+   180 apple-touch) rasterized from the source SVGs via headless Edge
+   (`frontend/scripts/make-icons.mjs`, re-runnable), registered in the manifest +
+   `apple-touch-icon` link. **Theme polish**: the `theme-color` meta now follows the active
+   theme surface (and dark mode) so browser chrome/titlebar matches. **Motion polish**:
+   subtle enter-only page transition per route in AppShell (no exit pass — keeps
+   Suspense/scroll simple). Verified: production build precaches 46 entries; **headless-Edge
+   offline check** — SW takes control, manifest exposes all four icon entries, airplane-mode
+   reload renders the full shell (fonts + tokens intact, screenshot eyeballed) and shows the
+   offline card; smoke suite **101 checks** passing (public-key check made env-aware now
+   that VAPID is configured locally).
+
+**All nine build phases are complete.** Remaining before daily use: deploy backend → Render
+(env vars incl. the VAPID pair, `CORS_ORIGIN=https://chassets.netlify.app` already chosen)
+and frontend → Netlify (`VITE_API_URL`), then run the deploy checks in §11 (self-ping keeps
+the service warm; install the PWA on her phone; enable notifications from Profile).
 
 ## 11. Verification
 

@@ -4,6 +4,7 @@ import Account from '../models/Account.js';
 import Category from '../models/Category.js';
 import { ApiError } from '../middleware/errorHandler.js';
 import { toInt } from '../utils/money.js';
+import { runTransactionAlerts } from './alertService.js';
 
 // The ONLY writer of account.balance.
 //
@@ -85,6 +86,7 @@ export async function createTransaction(body, extra = {}) {
   const data = await validateAndNormalize(body);
   const tx = await Transaction.create({ ...data, ...extra });
   await applyEffects(tx, 1);
+  await runTransactionAlerts(tx); // budget-threshold + low-balance push (best-effort)
   return tx;
 }
 
@@ -101,6 +103,7 @@ export async function updateTransaction(id, body) {
   if (oldReceipt?.publicId && oldReceipt.publicId !== tx.receipt?.publicId) {
     destroyReceipt(oldReceipt.publicId);
   }
+  await runTransactionAlerts(tx);
   return tx;
 }
 

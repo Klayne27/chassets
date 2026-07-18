@@ -25,7 +25,7 @@ const TYPES = [
   { value: 'transfer', label: 'Transfer', icon: <ArrowLeftRight className="w-4 h-4" /> },
 ];
 
-export default function TransactionForm({ transaction = null, onDone }) {
+export default function TransactionForm({ transaction = null, defaultDate = null, onDone }) {
   const isEdit = Boolean(transaction);
   const { data: accounts } = useAccounts();
   const { data: categories } = useCategories();
@@ -38,7 +38,7 @@ export default function TransactionForm({ transaction = null, onDone }) {
     toAccountId: transaction?.toAccountId || '',
     categoryId: transaction?.categoryId || '',
     tagIds: transaction?.tagIds || [],
-    date: inputDate(transaction?.date || new Date()),
+    date: inputDate(transaction?.date || defaultDate || new Date()),
     note: transaction?.note || '',
     receipt: transaction?.receipt || null,
   });

@@ -25,6 +25,9 @@ export const useIncomeVsExpense = (months = 6) =>
     queryFn: () => statsApi.incomeVsExpense(months),
   });
 
+export const useCalendar = (month) =>
+  useQuery({ queryKey: ['stats', 'calendar', month], queryFn: () => statsApi.calendar(month) });
+
 export const useMonthlySummary = (month, enabled = true) =>
   useQuery({
     queryKey: ['stats', 'monthly-summary', month],

@@ -56,6 +56,13 @@ router.get(
 );
 
 router.get(
+  '/calendar',
+  asyncHandler(async (req, res) => {
+    res.json(await stats.calendar(req.query.month));
+  })
+);
+
+router.get(
   '/monthly-summary',
   asyncHandler(async (req, res) => {
     res.json(await stats.monthlySummary(req.query.month));

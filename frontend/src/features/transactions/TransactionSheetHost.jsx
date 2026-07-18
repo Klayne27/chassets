@@ -9,6 +9,7 @@ export default function TransactionSheetHost() {
   const closeSheet = useUiStore((s) => s.closeSheet);
   const open = sheet?.name === 'transaction';
   const transaction = sheet?.payload?.transaction || null;
+  const defaultDate = sheet?.payload?.defaultDate || null;
 
   return (
     <ResponsiveFormShell
@@ -18,8 +19,9 @@ export default function TransactionSheetHost() {
     >
       {open && (
         <TransactionForm
-          key={transaction?._id || 'new'}
+          key={transaction?._id || defaultDate || 'new'}
           transaction={transaction}
+          defaultDate={defaultDate}
           onDone={closeSheet}
         />
       )}

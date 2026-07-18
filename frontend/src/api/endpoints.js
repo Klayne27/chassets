@@ -60,6 +60,7 @@ export const statsApi = {
     api.get('/stats/income-vs-expense', { params: { months } }).then((r) => r.data),
   monthlySummary: (month) =>
     api.get('/stats/monthly-summary', { params: { month } }).then((r) => r.data),
+  calendar: (month) => api.get('/stats/calendar', { params: { month } }).then((r) => r.data),
 };
 
 export const tagsApi = {
@@ -67,4 +68,29 @@ export const tagsApi = {
   create: (body) => api.post('/tags', body).then((r) => r.data),
   update: (id, body) => api.patch(`/tags/${id}`, body).then((r) => r.data),
   remove: (id) => api.delete(`/tags/${id}`).then((r) => r.data),
+};
+
+export const recurringApi = {
+  list: () => api.get('/recurring').then((r) => r.data),
+  create: (body) => api.post('/recurring', body).then((r) => r.data),
+  update: (id, body) => api.patch(`/recurring/${id}`, body).then((r) => r.data),
+  remove: (id) => api.delete(`/recurring/${id}`).then((r) => r.data),
+  postNow: (id) => api.post(`/recurring/${id}/post-now`).then((r) => r.data),
+};
+
+export const loansApi = {
+  list: () => api.get('/loans').then((r) => r.data),
+  create: (body) => api.post('/loans', body).then((r) => r.data),
+  update: (id, body) => api.patch(`/loans/${id}`, body).then((r) => r.data),
+  remove: (id) => api.delete(`/loans/${id}`).then((r) => r.data),
+  addRepayment: (id, body) => api.post(`/loans/${id}/repayments`, body).then((r) => r.data),
+  removeRepayment: (id, repaymentId) =>
+    api.delete(`/loans/${id}/repayments/${repaymentId}`).then((r) => r.data),
+};
+
+export const pushApi = {
+  publicKey: () => api.get('/push/public-key').then((r) => r.data),
+  subscribe: (subscription) => api.post('/push/subscribe', subscription).then((r) => r.data),
+  unsubscribe: (endpoint) =>
+    api.delete('/push/subscribe', { data: { endpoint } }).then((r) => r.data),
 };

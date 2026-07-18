@@ -24,7 +24,12 @@ export default function LockScreen() {
   const [error, setError] = useState('');
   const [lockedForMs, setLockedForMs] = useState(0);
 
-  const { data: status, isLoading } = useQuery({
+  const {
+    data: status,
+    isLoading,
+    isError: statusError,
+    refetch: refetchStatus,
+  } = useQuery({
     queryKey: ['auth-status'],
     queryFn: authApi.status,
     staleTime: Infinity,
@@ -122,6 +127,18 @@ export default function LockScreen() {
               <div className="space-y-3">
                 <div className="skeleton h-5" />
                 <div className="skeleton h-40" />
+              </div>
+            ) : statusError ? (
+              // Never fall into "Create your PIN" just because the network is
+              // down — offer a retry instead.
+              <div className="text-center space-y-3 py-4">
+                <p className="font-display font-bold text-lg">Can't reach the server</p>
+                <p className="text-sm text-content-muted">
+                  Check your connection — the app needs it to unlock.
+                </p>
+                <button className="btn-primary" onClick={() => refetchStatus()}>
+                  Try again
+                </button>
               </div>
             ) : (
               <>

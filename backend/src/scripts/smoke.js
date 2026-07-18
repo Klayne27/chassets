@@ -272,6 +272,168 @@ const run = async () => {
   r = await req('DELETE', `/budgets/${foodId}`);
   check('budget delete', r.status === 200);
 
+  // calendar: all activity is today (3 expenses on Food + 1 transfer = 4 count,
+  // expense 41000). Only one active day this month.
+  r = await req('GET', '/stats/calendar');
+  const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+  const todayCell = r.data.days.find((d) => d.day === todayKey);
+  check('calendar has today only', r.status === 200 && r.data.days.length === 1);
+  check(
+    'calendar cell totals',
+    todayCell?.expense === 41000 && todayCell?.income === 0 && todayCell?.count === 4
+  );
+
+  // ---- phase 7: recurring + scheduler + push ----
+  const { runDueTasks } = await import('../services/recurringService.js');
+  const { default: RecurringCharge } = await import('../models/RecurringCharge.js');
+
+  // Isolated account so posting math is easy to assert.
+  r = await req('POST', '/accounts', { name: 'Bills', type: 'cash', balance: 500000 });
+  const billsId = r.data._id;
+  const countForCharge = async (chargeId) => {
+    const res = await req('GET', '/transactions?limit=100');
+    return res.data.items.filter((t) => t.recurringChargeId === chargeId).length;
+  };
+
+  // validation
+  r = await req('POST', '/recurring', {
+    name: 'Bad', amount: 5000, accountId: billsId, categoryId: foodId, frequency: 'daily',
+    startDate: new Date().toISOString(),
+  });
+  check('recurring rejects bad frequency', r.status === 400);
+
+  // create one due today (monthly)
+  r = await req('POST', '/recurring', {
+    name: 'Netflix', amount: 5000, accountId: billsId, categoryId: foodId,
+    frequency: 'monthly', startDate: new Date().toISOString(),
+  });
+  check('recurring created', r.status === 201 && r.data.isActive === true);
+  const netflixId = r.data._id;
+  const dueBefore = new Date(r.data.nextDueDate).getTime();
+
+  await runDueTasks();
+  check('auto-post created a transaction', (await countForCharge(netflixId)) === 1);
+  check('auto-post debited account', (await balanceOf(billsId)) === 495000);
+  r = await req('GET', '/recurring');
+  const netflixAfter = r.data.find((c) => c._id === netflixId);
+  check('nextDueDate advanced ~1 month', new Date(netflixAfter.nextDueDate).getTime() > dueBefore);
+
+  // idempotency: a second run must NOT re-post
+  await runDueTasks();
+  check('second run does not double-post', (await countForCharge(netflixId)) === 1);
+  check('balance unchanged after re-run', (await balanceOf(billsId)) === 495000);
+
+  // catch-up: a weekly charge backdated 20 days posts exactly 3 missed occurrences
+  r = await req('POST', '/recurring', {
+    name: 'Weekly', amount: 5000, accountId: billsId, categoryId: foodId,
+    frequency: 'weekly', startDate: new Date().toISOString(),
+  });
+  const weeklyId = r.data._id;
+  await RecurringCharge.updateOne(
+    { _id: weeklyId },
+    { nextDueDate: new Date(Date.now() - 20 * 86400000) }
+  );
+  await runDueTasks();
+  check('catch-up posts each missed occurrence', (await countForCharge(weeklyId)) === 3);
+  check('catch-up debited 3×', (await balanceOf(billsId)) === 480000);
+  r = await req('GET', '/recurring');
+  const weeklyAfter = r.data.find((c) => c._id === weeklyId);
+  check('catch-up leaves nextDueDate in future', new Date(weeklyAfter.nextDueDate) > new Date());
+
+  // manual post-now
+  r = await req('POST', `/recurring/${netflixId}/post-now`);
+  check('post-now creates a transaction', r.status === 201 && r.data.recurringChargeId === netflixId);
+  check('post-now debited account', (await balanceOf(billsId)) === 475000);
+
+  // recurring CRUD
+  r = await req('PATCH', `/recurring/${weeklyId}`, { amount: 9900, isActive: false });
+  check('recurring update', r.status === 200 && r.data.amount === 9900 && r.data.isActive === false);
+  r = await req('DELETE', `/recurring/${weeklyId}`);
+  check('recurring delete', r.status === 200);
+
+  // push public key: 200 with a key when VAPID is in the env, 503 otherwise
+  const { webpushConfigured } = await import('../config/webpush.js');
+  r = await req('GET', '/push/public-key');
+  check(
+    'public-key matches VAPID config',
+    webpushConfigured ? r.status === 200 && Boolean(r.data.publicKey) : r.status === 503
+  );
+  const fakeSub = { endpoint: 'https://push.example/abc', keys: { p256dh: 'k', auth: 'a' } };
+  r = await req('POST', '/push/subscribe', fakeSub);
+  check('push subscribe', r.status === 201);
+  r = await req('POST', '/push/subscribe', fakeSub); // same endpoint again
+  check('push subscribe upsert (no dup)', r.status === 201);
+  const { default: UserModel } = await import('../models/User.js');
+  const userDoc = await UserModel.findOne().select('pushSubscriptions');
+  check('subscription stored once', userDoc.pushSubscriptions.length === 1);
+  r = await req('DELETE', '/push/subscribe', { endpoint: fakeSub.endpoint });
+  check('push unsubscribe', r.status === 200);
+
+  // ---- phase 8: loans ----
+  r = await req('POST', '/accounts', { name: 'LoanAcct', type: 'cash', balance: 100000 });
+  const loanAcctId = r.data._id;
+
+  // linked "lent" loan: money leaves the account, Loans category auto-created
+  r = await req('POST', '/loans', {
+    personName: 'Maria', direction: 'lent', principal: 50000, accountId: loanAcctId,
+  });
+  check('lent loan created', r.status === 201 && r.data.status === 'open');
+  const lentId = r.data._id;
+  check('lent loan linked a transaction', Boolean(r.data.transactionId));
+  check('lent debited account', (await balanceOf(loanAcctId)) === 50000);
+  r = await req('GET', '/categories');
+  check('Loans category auto-created', r.data.some((c) => c.name === 'Loans'));
+
+  // partial repayment: money comes back
+  r = await req('POST', `/loans/${lentId}/repayments`, { amount: 20000 });
+  check('repayment recorded', r.status === 201 && r.data.repayments.length === 1);
+  check('repayment credited account', (await balanceOf(loanAcctId)) === 70000);
+  check('still open after partial repay', r.data.status === 'open');
+
+  // overpay guard
+  r = await req('POST', `/loans/${lentId}/repayments`, { amount: 40000 });
+  check('overpay blocked', r.status === 400);
+
+  // principal locked once repayments exist
+  r = await req('PATCH', `/loans/${lentId}`, { principal: 99000 });
+  check('principal locked after repayments', r.status === 400);
+
+  // repay the rest → settled
+  r = await req('POST', `/loans/${lentId}/repayments`, { amount: 30000 });
+  check('full repay settles loan', r.data.status === 'settled');
+  check('balance restored after full repay', (await balanceOf(loanAcctId)) === 100000);
+
+  // deleting a repayment reverses its transaction and reopens the loan
+  const lastRepaymentId = r.data.repayments[1]._id;
+  r = await req('DELETE', `/loans/${lentId}/repayments/${lastRepaymentId}`);
+  check('repayment delete reopens loan', r.status === 200 && r.data.status === 'open');
+  check('repayment delete reversed balance', (await balanceOf(loanAcctId)) === 70000);
+
+  // linked "borrowed" loan: money comes in; deleting reverses it
+  r = await req('POST', '/loans', {
+    personName: 'Kuya', direction: 'borrowed', principal: 30000, accountId: loanAcctId,
+  });
+  const borrowedId = r.data._id;
+  check('borrowed credited account', (await balanceOf(loanAcctId)) === 100000);
+  r = await req('DELETE', `/loans/${borrowedId}`);
+  check('borrowed delete reverses balance', r.status === 200 && (await balanceOf(loanAcctId)) === 70000);
+
+  // unlinked loan: pure ledger entry, no balance effect
+  r = await req('POST', '/loans', { personName: 'Ate', direction: 'lent', principal: 10000 });
+  const unlinkedId = r.data._id;
+  check('unlinked loan has no transaction', r.data.transactionId === null);
+  check('unlinked loan leaves balance alone', (await balanceOf(loanAcctId)) === 70000);
+  r = await req('PATCH', `/loans/${unlinkedId}`, { status: 'settled', note: 'forgiven' });
+  check('manual settle works', r.data.status === 'settled' && r.data.note === 'forgiven');
+  await req('DELETE', `/loans/${unlinkedId}`);
+
+  // deleting the lent loan reverses origination + remaining repayment
+  r = await req('DELETE', `/loans/${lentId}`);
+  check(
+    'loan delete reverses all linked txs',
+    r.status === 200 && (await balanceOf(loanAcctId)) === 100000
+  );
+
   server.close();
   await mongoose.disconnect();
   await mem.stop();

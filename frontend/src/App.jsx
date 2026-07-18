@@ -13,6 +13,9 @@ const AccountsPage = lazy(() => import('./features/accounts/AccountsPage.jsx'));
 const ProfilePage = lazy(() => import('./features/profile/ProfilePage.jsx'));
 const TransactionsPage = lazy(() => import('./features/transactions/TransactionsPage.jsx'));
 const BudgetsPage = lazy(() => import('./features/budgets/BudgetsPage.jsx'));
+const CalendarPage = lazy(() => import('./features/calendar/CalendarPage.jsx'));
+const RecurringPage = lazy(() => import('./features/recurring/RecurringPage.jsx'));
+const LoansPage = lazy(() => import('./features/loans/LoansPage.jsx'));
 
 function useThemeEffect() {
   const theme = useThemeStore((s) => s.theme);
@@ -37,11 +40,11 @@ export default function App() {
           <Route element={<AppShell />}>
             <Route index element={<DashboardPage />} />
             <Route path="transactions" element={<TransactionsPage />} />
-            <Route path="calendar" element={<ComingSoon title="Calendar" />} />
+            <Route path="calendar" element={<CalendarPage />} />
             <Route path="budgets" element={<BudgetsPage />} />
             <Route path="accounts" element={<AccountsPage />} />
-            <Route path="recurring" element={<ComingSoon title="Recurring" />} />
-            <Route path="loans" element={<ComingSoon title="Loans" />} />
+            <Route path="recurring" element={<RecurringPage />} />
+            <Route path="loans" element={<LoansPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="*" element={<ComingSoon title="Lost?" />} />
           </Route>

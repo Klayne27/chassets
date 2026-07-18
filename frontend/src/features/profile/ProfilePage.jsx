@@ -5,6 +5,7 @@ import SegControl from '../../components/ui/SegControl.jsx';
 import CategoryManager from '../categories/CategoryManager.jsx';
 import TagManager from '../tags/TagManager.jsx';
 import ChangePinForm from './ChangePinForm.jsx';
+import NotificationsCard from './NotificationsCard.jsx';
 import { useMe, useUpdateMe } from '../../hooks/queries/useMe.js';
 import { useThemeStore } from '../../stores/themeStore.js';
 import { useLockStore } from '../../stores/lockStore.js';
@@ -101,6 +102,8 @@ export default function ProfilePage() {
           </button>
         </div>
       </div>
+
+      <NotificationsCard />
 
       <CategoryManager />
       <TagManager />
