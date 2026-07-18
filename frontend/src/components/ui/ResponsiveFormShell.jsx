@@ -32,7 +32,14 @@ export default function ResponsiveFormShell({ open, onClose, title, children }) 
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  // The pointer-events gate lives ABOVE AnimatePresence: exiting subtrees are
+  // frozen with their last props, so nothing *inside* can reliably drop its own
+  // pointer-events. If an exit ever fails to complete (AnimatePresence can lose
+  // exit-completion when the exiting tree re-renders mid-exit, e.g. a query
+  // invalidation firing in the same tick as onClose), the leftover invisible
+  // overlay must never block the page.
   return createPortal(
+    <div className={open ? undefined : 'pointer-events-none'}>
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50">
@@ -98,7 +105,8 @@ export default function ResponsiveFormShell({ open, onClose, title, children }) 
           )}
         </div>
       )}
-    </AnimatePresence>,
+    </AnimatePresence>
+    </div>,
     document.body
   );
 }

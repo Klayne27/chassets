@@ -151,7 +151,7 @@ export default function LockScreen() {
                   ) : error ? (
                     <span className="font-bold text-danger">{error}</span>
                   ) : !initialized ? (
-                    <span className="text-content-muted">4-6 digits, just for you</span>
+                    <span className="text-content-muted">4 digits, just for you</span>
                   ) : null}
                 </p>
                 <PinPad

@@ -28,7 +28,7 @@ export default function ChangePinForm({ onDone }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (newPin.length < 4) return toast.error('New PIN must be 4-6 digits');
+    if (newPin.length < 4) return toast.error('New PIN must be 4 digits');
     if (newPin !== confirmPin) return toast.error("New PINs don't match");
     setBusy(true);
     try {

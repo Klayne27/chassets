@@ -1,6 +1,7 @@
-import { Delete, Check } from 'lucide-react';
+import { useEffect } from "react";
+import { Delete, Check } from "lucide-react";
 
-const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const MAX_LEN = 6;
 const MIN_LEN = 4;
 
@@ -13,6 +14,40 @@ export default function PinPad({ value, onChange, onSubmit, disabled = false }) 
   };
   const backspace = () => !disabled && onChange(value.slice(0, -1));
 
+  // Keyboard support for PC/laptop/Mac: number row + numpad digits, Backspace
+  // to delete, Enter to submit once MIN_LEN is met. Skipped while an input/
+  // textarea/contentEditable has focus so we don't hijack typing elsewhere,
+  // and skipped when a modifier is held so browser/OS shortcuts still work.
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (disabled) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const target = e.target;
+      const isTypingElsewhere =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.isContentEditable;
+      if (isTypingElsewhere) return;
+
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        addDigit(e.key);
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        backspace();
+      } else if (e.key === "Enter") {
+        if (value.length >= MIN_LEN) {
+          e.preventDefault();
+          onSubmit(value);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [value, disabled, onChange, onSubmit]);
+
   return (
     <div className="select-none">
       {/* dots */}
@@ -21,7 +56,7 @@ export default function PinPad({ value, onChange, onSubmit, disabled = false }) 
           <span
             key={i}
             className={`w-4 h-4 rounded-full border-2 border-line transition-colors duration-100 ${
-              i < value.length ? 'bg-accent' : 'bg-transparent'
+              i < value.length ? "bg-accent" : "bg-transparent"
             }`}
           />
         ))}
@@ -54,7 +89,7 @@ export default function PinPad({ value, onChange, onSubmit, disabled = false }) 
         <button
           type="button"
           disabled={disabled}
-          onClick={() => addDigit('0')}
+          onClick={() => addDigit("0")}
           className="h-16 rounded-2xl bg-surface-2 border-2 border-line shadow-soft font-display font-bold text-2xl
             transition-all duration-100 ease-out-soft active:translate-x-[2px] active:translate-y-[2px] active:shadow-press
             disabled:opacity-40"

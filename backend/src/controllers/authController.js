@@ -17,7 +17,7 @@ const signToken = () => jwt.sign({ sub: 'owner' }, config.jwtSecret, { expiresIn
 
 const assertValidPin = (pin) => {
   if (!PIN_RE.test(String(pin ?? ''))) {
-    throw new ApiError(400, 'PIN must be 4-6 digits', 'INVALID_PIN_FORMAT');
+    throw new ApiError(400, 'PIN must be 4 digits', 'INVALID_PIN_FORMAT');
   }
 };
 

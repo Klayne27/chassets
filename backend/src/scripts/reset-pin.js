@@ -7,7 +7,7 @@ import User from '../models/User.js';
 const run = async () => {
   const newPin = process.env.NEW_PIN || '';
   if (!/^\d{4,6}$/.test(newPin)) {
-    throw new Error('Set NEW_PIN to a 4-6 digit PIN, e.g. NEW_PIN=1234 npm run reset-pin');
+    throw new Error('Set NEW_PIN to a 4 digit PIN, e.g. NEW_PIN=1234 npm run reset-pin');
   }
   await mongoose.connect(config.mongoUri);
   const user = await User.findOne();

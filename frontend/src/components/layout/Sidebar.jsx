@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { PiggyBank, Lock, Plus } from 'lucide-react';
 import { NAV_ITEMS } from './navItems.js';
 import { APP_NAME } from '../../lib/constants.js';
@@ -12,12 +12,12 @@ export default function Sidebar() {
 
   return (
     <aside className="hidden lg:flex sticky top-0 h-dvh w-64 shrink-0 flex-col border-r-2 border-line bg-surface-2 p-4">
-      <div className="flex items-center gap-2 px-2 py-3">
+      <Link to="/" className="flex items-center gap-2 px-2 py-3">
         <div className="w-10 h-10 rounded-xl bg-accent border-2 border-line shadow-press grid place-items-center">
           <PiggyBank className="w-6 h-6 text-ink" />
         </div>
         <span className="font-hand text-3xl leading-none">{APP_NAME}</span>
-      </div>
+      </Link>
 
       <button className="btn-primary w-full mt-3" onClick={() => openSheet('transaction')}>
         <Plus className="w-4 h-4" /> New transaction

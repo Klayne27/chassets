@@ -10,7 +10,10 @@ export default function ConfirmDialog({
   confirmLabel = 'Delete',
   danger = true,
 }) {
+  // Same guard as ResponsiveFormShell: if the exit animation ever fails to
+  // complete, the closed overlay must never keep blocking clicks.
   return createPortal(
+    <div className={open ? undefined : 'pointer-events-none'}>
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[55] grid place-items-center p-6">
@@ -46,7 +49,8 @@ export default function ConfirmDialog({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>,
+    </AnimatePresence>
+    </div>,
     document.body
   );
 }
