@@ -6,7 +6,8 @@ import {
   Wallet,
   Repeat,
   HandCoins,
-} from 'lucide-react';
+  UserRound,
+} from "lucide-react";
 
 export const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: Home },
@@ -16,7 +17,7 @@ export const NAV_ITEMS = [
   { to: '/budgets', label: 'Budgets', icon: Target },
   { to: '/recurring', label: 'Recurring', icon: Repeat },
   { to: '/loans', label: 'Loans', icon: HandCoins },
-  // { to: '/profile', label: 'Profile', icon: UserRound },
+  { to: '/profile', label: 'Profile', icon: UserRound },
 ];
 
 // Mobile bottom nav shows these four; everything else is reachable from

@@ -12,7 +12,7 @@
    Dark mode swaps to a deep violet night with light outlines.
 --------------------------------------------------------------------------- */
 :root {
-  --surface: 216 199 239; /* flat lilac — page background  */
+  --surface: 248 210 224; /* flat pastel pink — page background */
   --surface-2: 255 253 250; /* warm white — cards, modals, popovers */
   --content: 26 21 31; /* ink — primary text */
   --line: 26 21 31; /* outlines are ink, always visible */
