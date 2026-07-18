@@ -80,7 +80,7 @@ export default function ProfilePage() {
                 >
                   {theme === key && <Check className="w-5 h-5 text-ink" strokeWidth={3} />}
                 </span>
-                <span className="text-[11px] font-bold text-content-muted">{label}</span>
+                {/* <span className="text-[11px] font-bold text-content-muted">{label}</span> */}
               </button>
             ))}
           </div>
