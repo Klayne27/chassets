@@ -40,7 +40,6 @@ export default function CategoryForm({ category = null, onDone }) {
           onChange={(e) => set({ name: e.target.value })}
           placeholder="e.g. Groceries"
           required
-          autoFocus
         />
       </div>
 

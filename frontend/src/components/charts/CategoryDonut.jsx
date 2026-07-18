@@ -4,8 +4,10 @@ import { categorySlotMap, OTHER_COLOR, CATEGORICAL } from '../../lib/chartColors
 import { useIsDark } from '../../hooks/useIsDark.js';
 
 // Spend by category. Slices render in STABLE category order (creation order =
-// the validated palette order); categories beyond the 8 slots fold into a
-// single gray "Other". Legend rows (sorted by value) carry identity in text.
+// the validated palette order); categories beyond the 8 slots (e.g. the
+// auto-created Loans category) keep their own named slice in neutral gray —
+// legend text and tooltips carry their identity. Only uncategorized/deleted
+// rows fold into "Other". Legend rows are sorted by value.
 export default function CategoryDonut({ rows = [], categories = [] }) {
   const dark = useIsDark();
 
@@ -21,11 +23,11 @@ export default function CategoryDonut({ rows = [], categories = [] }) {
     ordered.forEach((category, i) => {
       const row = byId[String(category._id)];
       if (!row?.total) return;
-      if (i < palette.length) {
-        named.push({ name: category.name, value: row.total, color: slotMap[category._id] });
-      } else {
-        other += row.total;
-      }
+      named.push({
+        name: category.name,
+        value: row.total,
+        color: i < palette.length ? slotMap[category._id] : OTHER_COLOR,
+      });
     });
     // uncategorized / deleted-category rows fold into Other too
     rows.forEach((r) => {

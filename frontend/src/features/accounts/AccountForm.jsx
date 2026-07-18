@@ -54,7 +54,6 @@ export default function AccountForm({ account = null, onDone }) {
           onChange={(e) => set({ name: e.target.value })}
           placeholder="e.g. GCash, BPI, Wallet"
           required
-          autoFocus
         />
       </div>
 

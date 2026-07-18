@@ -275,7 +275,7 @@ body {
 }
 
 .seg-thumb {
-  @apply absolute inset-0 rounded-full bg-content;
+  @apply absolute left-1 top-1 bottom-1 rounded-full bg-content;
 }
 
 /* ---------------------------------------------------------------------------

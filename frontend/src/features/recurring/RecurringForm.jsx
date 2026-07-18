@@ -98,7 +98,6 @@ export default function RecurringForm({ charge = null, onDone }) {
           onChange={(e) => set({ name: e.target.value })}
           placeholder="e.g. Netflix, Rent, Salary"
           required
-          autoFocus
         />
       </div>
 

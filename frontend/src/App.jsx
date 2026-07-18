@@ -8,6 +8,7 @@ import LockGate from './features/auth/LockGate.jsx';
 import DashboardPage from './features/dashboard/DashboardPage.jsx';
 import ComingSoon from './features/placeholder/ComingSoon.jsx';
 import { useThemeStore, applyThemeToDom } from './stores/themeStore.js';
+import ScrollToTop from './components/layout/ScrollToTop.jsx';
 
 const AccountsPage = lazy(() => import('./features/accounts/AccountsPage.jsx'));
 const ProfilePage = lazy(() => import('./features/profile/ProfilePage.jsx'));
@@ -36,6 +37,7 @@ export default function App() {
   return (
     <>
       <LockGate>
+        <ScrollToTop />
         <Routes>
           <Route element={<AppShell />}>
             <Route index element={<DashboardPage />} />

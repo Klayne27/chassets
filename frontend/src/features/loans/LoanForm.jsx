@@ -72,7 +72,6 @@ export default function LoanForm({ loan = null, onDone }) {
           onChange={(e) => set({ personName: e.target.value })}
           placeholder="e.g. Maria, Kuya Jun"
           required
-          autoFocus={!isEdit}
         />
       </div>
 

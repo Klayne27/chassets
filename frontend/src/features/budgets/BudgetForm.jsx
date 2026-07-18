@@ -74,7 +74,7 @@ export default function BudgetForm({ budget = null, existingCategoryIds = [], on
 
       <div>
         <label className="section-label block mb-1.5">Monthly budget</label>
-        <AmountInput value={amount} onChange={setAmount} autoFocus={isEdit} />
+        <AmountInput value={amount} onChange={setAmount} />
       </div>
 
       <button

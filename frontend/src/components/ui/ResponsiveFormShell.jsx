@@ -11,11 +11,14 @@ function useBodyOverlay(open) {
   useEffect(() => {
     if (!open) return;
     document.body.classList.add('overlay-open');
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    // Lock scroll on the real scroller (html). Hiding overflow on body would
+    // collapse the page's scroll height (body is height:100%) and snap the
+    // scroll position back to the top; the scroller itself keeps its offset.
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
     return () => {
       document.body.classList.remove('overlay-open');
-      document.body.style.overflow = prev;
+      document.documentElement.style.overflow = prev;
     };
   }, [open]);
 }

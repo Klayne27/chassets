@@ -44,7 +44,7 @@ export default function ChangePinForm({ onDone }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <PinInput label="Current PIN" value={currentPin} onChange={setCurrentPin} autoFocus />
+      <PinInput label="Current PIN" value={currentPin} onChange={setCurrentPin} />
       <PinInput label="New PIN" value={newPin} onChange={setNewPin} />
       <PinInput label="Confirm new PIN" value={confirmPin} onChange={setConfirmPin} />
       <button type="submit" className="btn-primary w-full" disabled={busy}>

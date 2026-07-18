@@ -117,7 +117,7 @@ export default function TransactionForm({ transaction = null, defaultDate = null
 
       <div>
         <label className="section-label block mb-1.5">Amount</label>
-        <AmountInput value={form.amount} onChange={(amount) => set({ amount })} autoFocus={!isEdit} />
+        <AmountInput value={form.amount} onChange={(amount) => set({ amount })} />
       </div>
 
       <div className={form.type === 'transfer' ? 'grid grid-cols-2 gap-3' : ''}>
