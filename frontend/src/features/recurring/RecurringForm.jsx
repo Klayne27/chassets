@@ -3,6 +3,8 @@ import toast from 'react-hot-toast';
 import { Trash2 } from 'lucide-react';
 import AmountInput from '../../components/ui/AmountInput.jsx';
 import SegControl from '../../components/ui/SegControl.jsx';
+import Select from '../../components/ui/Select.jsx';
+import DatePicker from '../../components/ui/DatePicker.jsx';
 import IconByName from '../../components/ui/IconByName.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { useAccounts } from '../../hooks/queries/useAccounts.js';
@@ -110,31 +112,22 @@ export default function RecurringForm({ charge = null, onDone }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="section-label block mb-1.5">Account</label>
-          <select
-            className="input-field"
+          <Select
             value={accountId}
-            onChange={(e) => set({ accountId: e.target.value })}
-          >
-            {(accounts || []).map((a) => (
-              <option key={a._id} value={a._id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => set({ accountId: v })}
+            options={(accounts || []).map((a) => ({ value: a._id, label: a.name }))}
+            placeholder="Pick account"
+            ariaLabel="Account"
+          />
         </div>
         <div>
           <label className="section-label block mb-1.5">Frequency</label>
-          <select
-            className="input-field"
+          <Select
             value={form.frequency}
-            onChange={(e) => set({ frequency: e.target.value })}
-          >
-            {FREQUENCIES.map((f) => (
-              <option key={f.value} value={f.value}>
-                {f.label}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => set({ frequency: v })}
+            options={FREQUENCIES}
+            ariaLabel="Frequency"
+          />
         </div>
       </div>
 
@@ -191,13 +184,7 @@ export default function RecurringForm({ charge = null, onDone }) {
           <label className="section-label block mb-1.5">
             {isEdit ? 'Next due' : 'First due'}
           </label>
-          <input
-            type="date"
-            className="input-field"
-            value={form.startDate}
-            onChange={(e) => set({ startDate: e.target.value })}
-            required
-          />
+          <DatePicker value={form.startDate} onChange={(startDate) => set({ startDate })} />
         </div>
         <div>
           <label className="section-label block mb-1.5">Remind (days before)</label>

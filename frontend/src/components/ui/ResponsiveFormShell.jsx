@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useIsDesktop } from '../../hooks/useIsDesktop.js';
 
@@ -22,6 +22,7 @@ function useBodyOverlay(open) {
 
 export default function ResponsiveFormShell({ open, onClose, title, children }) {
   const isDesktop = useIsDesktop();
+  const dragControls = useDragControls();
   useBodyOverlay(open);
 
   useEffect(() => {
@@ -70,13 +71,22 @@ export default function ResponsiveFormShell({ open, onClose, title, children }) 
               exit={{ y: '100%' }}
               transition={{ type: 'spring', stiffness: 320, damping: 30 }}
               drag="y"
+              dragListener={false}
+              dragControls={dragControls}
               dragConstraints={{ top: 0, bottom: 0 }}
               dragElastic={{ top: 0, bottom: 0.6 }}
               onDragEnd={(e, info) => {
                 if (info.offset.y > 120 || info.velocity.y > 800) onClose();
               }}
             >
-              <div className="mx-auto mt-1.5 mb-3 h-1.5 w-12 rounded-full bg-content/20" />
+              {/* Drag-to-dismiss starts only from the handle; the sheet body
+                  keeps native touch scrolling. */}
+              <div
+                className="-mx-5 px-5 pt-1.5 pb-3 touch-none cursor-grab active:cursor-grabbing"
+                onPointerDown={(e) => dragControls.start(e)}
+              >
+                <div className="mx-auto h-1.5 w-12 rounded-full bg-content/20" />
+              </div>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-display font-bold text-xl">{title}</h2>
                 <button className="icon-btn" onClick={onClose} aria-label="Close">

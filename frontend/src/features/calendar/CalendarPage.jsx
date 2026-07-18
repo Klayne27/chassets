@@ -56,6 +56,9 @@ export default function CalendarPage() {
         </button>
       </div>
 
+      {/* lg: totals ride beside the grid so they're visible without scrolling */}
+      <div className="space-y-4 lg:flex lg:items-start lg:gap-4 lg:space-y-0">
+        <div className="flex-1 min-w-0">
       {isLoading ? (
         <SkeletonList count={1} height="h-80" />
       ) : (
@@ -109,16 +112,18 @@ export default function CalendarPage() {
           </div>
         </div>
       )}
-
-      <div className="card-base p-4 flex items-center justify-around text-sm">
-        <div className="text-center">
-          <p className="section-label">Spent</p>
-          <Money centavos={monthTotals.expense} className="font-bold text-danger" />
         </div>
-        <div className="w-px h-8 bg-line/20" />
-        <div className="text-center">
-          <p className="section-label">Earned</p>
-          <Money centavos={monthTotals.income} className="font-bold text-success" />
+
+        <div className="card-base p-4 flex items-center justify-around text-sm lg:w-56 lg:shrink-0 lg:flex-col lg:gap-4">
+          <div className="text-center">
+            <p className="section-label">Spent</p>
+            <Money centavos={monthTotals.expense} className="font-bold text-danger" />
+          </div>
+          <div className="w-px h-8 bg-line/20 lg:w-full lg:h-px" />
+          <div className="text-center">
+            <p className="section-label">Earned</p>
+            <Money centavos={monthTotals.income} className="font-bold text-success" />
+          </div>
         </div>
       </div>
 

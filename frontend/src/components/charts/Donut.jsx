@@ -14,7 +14,7 @@ export default function Donut({ slices = [], emptyText = 'Nothing to chart yet' 
   const legend = [...slices].sort((a, b) => b.value - a.value);
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex flex-col items-center gap-4 sm:flex-row">
       <div className="relative w-36 h-36 shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -42,7 +42,7 @@ export default function Donut({ slices = [], emptyText = 'Nothing to chart yet' 
           </div>
         </div>
       </div>
-      <ul className="flex-1 min-w-0 space-y-1.5">
+      <ul className="w-full flex-1 min-w-0 space-y-1.5">
         {legend.map((slice) => (
           <li key={slice.name} className="flex items-center gap-2 text-sm">
             <span

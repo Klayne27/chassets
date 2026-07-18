@@ -3,6 +3,8 @@ import toast from 'react-hot-toast';
 import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ImagePlus, Loader2, Trash2, X } from 'lucide-react';
 import AmountInput from '../../components/ui/AmountInput.jsx';
 import SegControl from '../../components/ui/SegControl.jsx';
+import Select from '../../components/ui/Select.jsx';
+import DatePicker from '../../components/ui/DatePicker.jsx';
 import IconByName from '../../components/ui/IconByName.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { useAccounts } from '../../hooks/queries/useAccounts.js';
@@ -107,11 +109,7 @@ export default function TransactionForm({ transaction = null, defaultDate = null
   const accountOptions = (excludeId) =>
     (accounts || [])
       .filter((a) => a._id !== excludeId)
-      .map((a) => (
-        <option key={a._id} value={a._id}>
-          {a.name}
-        </option>
-      ));
+      .map((a) => ({ value: a._id, label: a.name }));
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -127,27 +125,24 @@ export default function TransactionForm({ transaction = null, defaultDate = null
           <label className="section-label block mb-1.5">
             {form.type === 'transfer' ? 'From' : 'Account'}
           </label>
-          <select
-            className="input-field"
+          <Select
             value={accountId}
-            onChange={(e) => set({ accountId: e.target.value })}
-            required
-          >
-            {accountOptions()}
-          </select>
+            onChange={(v) => set({ accountId: v })}
+            options={accountOptions()}
+            placeholder="Pick account"
+            ariaLabel={form.type === 'transfer' ? 'From account' : 'Account'}
+          />
         </div>
         {form.type === 'transfer' && (
           <div>
             <label className="section-label block mb-1.5">To</label>
-            <select
-              className="input-field"
+            <Select
               value={form.toAccountId}
-              onChange={(e) => set({ toAccountId: e.target.value })}
-              required
-            >
-              <option value="">Pick…</option>
-              {accountOptions(accountId)}
-            </select>
+              onChange={(v) => set({ toAccountId: v })}
+              options={accountOptions(accountId)}
+              placeholder="Pick…"
+              ariaLabel="Destination account"
+            />
           </div>
         )}
       </div>
@@ -205,13 +200,7 @@ export default function TransactionForm({ transaction = null, defaultDate = null
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="section-label block mb-1.5">Date</label>
-          <input
-            type="date"
-            className="input-field"
-            value={form.date}
-            onChange={(e) => set({ date: e.target.value })}
-            required
-          />
+          <DatePicker value={form.date} onChange={(date) => set({ date })} />
         </div>
         <div>
           <label className="section-label block mb-1.5">Note</label>

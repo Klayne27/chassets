@@ -5,6 +5,7 @@ import { Trash2, HandCoins, CheckCircle2, RotateCcw } from 'lucide-react';
 import ResponsiveFormShell from '../../components/ui/ResponsiveFormShell.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import AmountInput from '../../components/ui/AmountInput.jsx';
+import DatePicker from '../../components/ui/DatePicker.jsx';
 import Money from '../../components/ui/Money.jsx';
 import BudgetProgressBar from '../budgets/BudgetProgressBar.jsx';
 import {
@@ -120,12 +121,7 @@ export default function LoanDetailSheet({ loan, onClose, onEdit }) {
                   onChange={setAmount}
                   placeholder={(remaining / 100).toFixed(2)}
                 />
-                <input
-                  type="date"
-                  className="input-field"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                />
+                <DatePicker value={date} onChange={setDate} />
               </div>
               <div className="flex gap-2">
                 <button

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import AmountInput from '../../components/ui/AmountInput.jsx';
 import SegControl from '../../components/ui/SegControl.jsx';
+import Select from '../../components/ui/Select.jsx';
+import DatePicker from '../../components/ui/DatePicker.jsx';
 import { useAccounts } from '../../hooks/queries/useAccounts.js';
 import { useCreateLoan, useUpdateLoan } from '../../hooks/queries/useLoans.js';
 import { pesosToCentavos, centavosToPesos } from '../../lib/currency.js';
@@ -101,21 +103,14 @@ export default function LoanForm({ loan = null, onDone }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="section-label block mb-1.5">Date</label>
-              <input
-                type="date"
-                className="input-field"
-                value={form.date}
-                onChange={(e) => set({ date: e.target.value })}
-                required
-              />
+              <DatePicker value={form.date} onChange={(date) => set({ date })} />
             </div>
             <div>
               <label className="section-label block mb-1.5">Due back (optional)</label>
-              <input
-                type="date"
-                className="input-field"
+              <DatePicker
                 value={form.dueDate}
-                onChange={(e) => set({ dueDate: e.target.value })}
+                onChange={(dueDate) => set({ dueDate })}
+                clearable
               />
             </div>
           </div>
@@ -124,18 +119,15 @@ export default function LoanForm({ loan = null, onDone }) {
             <label className="section-label block mb-1.5">
               {form.direction === 'lent' ? 'Take the money from' : 'Put the money into'}
             </label>
-            <select
-              className="input-field"
+            <Select
               value={form.accountId}
-              onChange={(e) => set({ accountId: e.target.value })}
-            >
-              <option value="">Don't touch my accounts</option>
-              {(accounts || []).map((a) => (
-                <option key={a._id} value={a._id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => set({ accountId: v })}
+              ariaLabel="Linked account"
+              options={[
+                { value: '', label: "Don't touch my accounts" },
+                ...(accounts || []).map((a) => ({ value: a._id, label: a.name })),
+              ]}
+            />
             <p className="text-xs text-content-faint mt-1">
               Linking an account records real transactions so balances stay true.
             </p>
@@ -146,11 +138,10 @@ export default function LoanForm({ loan = null, onDone }) {
       {isEdit && (
         <div>
           <label className="section-label block mb-1.5">Due back (optional)</label>
-          <input
-            type="date"
-            className="input-field"
+          <DatePicker
             value={form.dueDate}
-            onChange={(e) => set({ dueDate: e.target.value })}
+            onChange={(dueDate) => set({ dueDate })}
+            clearable
           />
         </div>
       )}

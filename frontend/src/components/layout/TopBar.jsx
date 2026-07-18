@@ -1,7 +1,8 @@
-import { Lock, PiggyBank } from 'lucide-react';
-import { APP_NAME } from '../../lib/constants.js';
-import { useLockStore } from '../../stores/lockStore.js';
-import ThemeToggle from './ThemeToggle.jsx';
+import { Lock, PiggyBank, UserRound } from "lucide-react";
+import { APP_NAME } from "../../lib/constants.js";
+import { useLockStore } from "../../stores/lockStore.js";
+import ThemeToggle from "./ThemeToggle.jsx";
+import { NavLink } from "react-router-dom";
 
 export default function TopBar() {
   const lock = useLockStore((s) => s.lock);
@@ -19,6 +20,14 @@ export default function TopBar() {
         <button className="icon-btn" onClick={lock} aria-label="Lock app">
           <Lock className="w-5 h-5" />
         </button>
+        <NavLink
+          to={"/profile"}
+          className="icon-btn"
+          // onClick={onNavigate}
+          // aria-label={item.label}
+        >
+          <UserRound />
+        </NavLink>
       </div>
     </header>
   );
