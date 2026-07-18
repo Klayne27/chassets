@@ -11,6 +11,7 @@ export const useFilterStore = create(
     customTo: null,
     categoryId: '',
     accountId: '',
+    tagId: '',
     type: '',
     setPreset: (preset) =>
       set((s) => {
@@ -33,6 +34,7 @@ export const useFilterStore = create(
         s.customTo = null;
         s.categoryId = '';
         s.accountId = '';
+        s.tagId = '';
         s.type = '';
       }),
   }))
@@ -46,6 +48,7 @@ export const filterParams = (state) => {
   if (to) params.to = to.toISOString();
   if (state.categoryId) params.categoryId = state.categoryId;
   if (state.accountId) params.accountId = state.accountId;
+  if (state.tagId) params.tagId = state.tagId;
   if (state.type) params.type = state.type;
   return params;
 };

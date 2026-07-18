@@ -3,7 +3,8 @@ import dayjs from 'dayjs';
 import SegControl from '../../components/ui/SegControl.jsx';
 import Donut from '../../components/charts/Donut.jsx';
 import CategoryDonut from '../../components/charts/CategoryDonut.jsx';
-import { useByCategory, useByDay } from '../../hooks/queries/useStats.js';
+import TagBars from '../../components/charts/TagBars.jsx';
+import { useByCategory, useByDay, useByTag } from '../../hooks/queries/useStats.js';
 import { useCategories } from '../../hooks/queries/useCategories.js';
 import { useIsDark } from '../../hooks/useIsDark.js';
 import { CATEGORICAL, OTHER_COLOR } from '../../lib/chartColors.js';
@@ -17,6 +18,7 @@ const RANGES = [
 const MODES = [
   { value: 'category', label: 'By category' },
   { value: 'day', label: 'By day' },
+  { value: 'tag', label: 'By tag' },
 ];
 
 const RANGE_UNIT = { weekly: 'week', monthly: 'month', yearly: 'year' };
@@ -38,6 +40,7 @@ export default function SpendDonutCard() {
   const { data: categories } = useCategories();
   const { data: categoryRows } = useByCategory(rangeWindow);
   const { data: dayRows } = useByDay(rangeWindow);
+  const { data: tagRows } = useByTag(rangeWindow);
 
   // Top spending days get named slices in CHRONOLOGICAL order (stable slot per
   // day, never rank order); the rest fold into gray "Other days".
@@ -69,11 +72,11 @@ export default function SpendDonutCard() {
         <SegControl options={RANGES} value={range} onChange={setRange} />
       </div>
       <SegControl options={MODES} value={mode} onChange={setMode} />
-      {mode === 'category' ? (
+      {mode === 'category' && (
         <CategoryDonut rows={categoryRows || []} categories={categories || []} />
-      ) : (
-        <Donut slices={daySlices} emptyText="No spending yet" />
       )}
+      {mode === 'day' && <Donut slices={daySlices} emptyText="No spending yet" />}
+      {mode === 'tag' && <TagBars rows={tagRows || []} />}
     </div>
   );
 }

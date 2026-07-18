@@ -4,6 +4,7 @@ import SegControl from './SegControl.jsx';
 import { useFilterStore } from '../../stores/filterStore.js';
 import { useCategories } from '../../hooks/queries/useCategories.js';
 import { useAccounts } from '../../hooks/queries/useAccounts.js';
+import { useTags } from '../../hooks/queries/useTags.js';
 import { inputDate } from '../../lib/dates.js';
 
 const PRESETS = [
@@ -18,8 +19,9 @@ export default function DateRangeFilter({ showDimensions = true }) {
   const filter = useFilterStore();
   const { data: categories } = useCategories();
   const { data: accounts } = useAccounts();
+  const { data: tags } = useTags();
   const [expanded, setExpanded] = useState(false);
-  const hasDimension = filter.categoryId || filter.accountId || filter.type;
+  const hasDimension = filter.categoryId || filter.accountId || filter.tagId || filter.type;
 
   return (
     <div className="space-y-3">
@@ -100,6 +102,18 @@ export default function DateRangeFilter({ showDimensions = true }) {
             {(accounts || []).map((a) => (
               <option key={a._id} value={a._id}>
                 {a.name}
+              </option>
+            ))}
+          </select>
+          <select
+            className="input-field !py-2 text-sm"
+            value={filter.tagId}
+            onChange={(e) => filter.setDimension('tagId', e.target.value)}
+          >
+            <option value="">All tags</option>
+            {(tags || []).map((t) => (
+              <option key={t._id} value={t._id}>
+                {t.name}
               </option>
             ))}
           </select>
