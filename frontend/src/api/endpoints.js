@@ -56,8 +56,8 @@ export const statsApi = {
   byCategory: (params) => api.get('/stats/by-category', { params }).then((r) => r.data),
   byTag: (params) => api.get('/stats/by-tag', { params }).then((r) => r.data),
   balanceHistory: (params) => api.get('/stats/balance-history', { params }).then((r) => r.data),
-  incomeVsExpense: (months) =>
-    api.get('/stats/income-vs-expense', { params: { months } }).then((r) => r.data),
+  incomeVsExpense: (granularity) =>
+    api.get('/stats/income-vs-expense', { params: { granularity } }).then((r) => r.data),
   monthlySummary: (month) =>
     api.get('/stats/monthly-summary', { params: { month } }).then((r) => r.data),
   calendar: (month) => api.get('/stats/calendar', { params: { month } }).then((r) => r.data),

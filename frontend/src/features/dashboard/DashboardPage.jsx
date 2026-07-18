@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { Plus, Target, CalendarDays, Repeat, HandCoins, Wallet, ChevronRight } from 'lucide-react';
@@ -11,6 +11,7 @@ import BudgetProgressBar from '../budgets/BudgetProgressBar.jsx';
 import CategoryDonut from '../../components/charts/CategoryDonut.jsx';
 import BalanceLine from '../../components/charts/BalanceLine.jsx';
 import IncomeExpenseBars from '../../components/charts/IncomeExpenseBars.jsx';
+import SegControl from '../../components/ui/SegControl.jsx';
 import { useAccounts } from '../../hooks/queries/useAccounts.js';
 import { useMe } from '../../hooks/queries/useMe.js';
 import { useBudgets } from '../../hooks/queries/useBudgets.js';
@@ -63,7 +64,8 @@ export default function DashboardPage() {
   const { data: budgetData } = useBudgets();
   const { data: categorySpend } = useByCategory(range);
   const { data: balanceHistory } = useBalanceHistory(range);
-  const { data: incomeExpense } = useIncomeVsExpense(6);
+  const [flowGranularity, setFlowGranularity] = useState('monthly');
+  const { data: incomeExpense } = useIncomeVsExpense(flowGranularity);
   const { data: categories } = useCategories();
   const { data: tags } = useTags();
   const { data: recentData } = useTransactions({});
@@ -207,8 +209,19 @@ export default function DashboardPage() {
       </div>
 
       <div className="card-base p-5">
-        <p className="section-label mb-2">Income vs expenses</p>
-        <IncomeExpenseBars data={incomeExpense || []} />
+        <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+          <p className="section-label">Income vs expenses</p>
+          <SegControl
+            options={[
+              { value: 'weekly', label: 'Weekly' },
+              { value: 'monthly', label: 'Monthly' },
+              { value: 'yearly', label: 'Yearly' },
+            ]}
+            value={flowGranularity}
+            onChange={setFlowGranularity}
+          />
+        </div>
+        <IncomeExpenseBars data={incomeExpense || []} granularity={flowGranularity} />
       </div>
 
       {/* Quick links */}

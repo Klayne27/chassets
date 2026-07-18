@@ -19,10 +19,10 @@ export const useBalanceHistory = (params) =>
     queryFn: () => statsApi.balanceHistory(params),
   });
 
-export const useIncomeVsExpense = (months = 6) =>
+export const useIncomeVsExpense = (granularity = 'monthly') =>
   useQuery({
-    queryKey: ['stats', 'income-vs-expense', months],
-    queryFn: () => statsApi.incomeVsExpense(months),
+    queryKey: ['stats', 'income-vs-expense', granularity],
+    queryFn: () => statsApi.incomeVsExpense(granularity),
   });
 
 export const useCalendar = (month) =>

@@ -51,7 +51,8 @@ router.get(
 router.get(
   '/income-vs-expense',
   asyncHandler(async (req, res) => {
-    res.json(await stats.incomeVsExpense(parseInt(req.query.months, 10) || 6));
+    const count = parseInt(req.query.months, 10) || undefined;
+    res.json(await stats.incomeVsExpense(req.query.granularity, count));
   })
 );
 

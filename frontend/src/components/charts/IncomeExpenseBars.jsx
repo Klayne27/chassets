@@ -4,9 +4,16 @@ import ChartTooltip from './ChartTooltip.jsx';
 import { INCOME_COLOR, EXPENSE_COLOR, chartChrome } from '../../lib/chartColors.js';
 import { formatCompact } from '../../lib/currency.js';
 
+const PERIOD_LABEL = {
+  weekly: (p) => dayjs(p).format('MMM D'),
+  monthly: (p) => dayjs(`${p}-01`).format('MMM'),
+  yearly: (p) => p,
+};
+
 // Two fixed series (validated blue/rose pair) — legend chips carry identity.
-export default function IncomeExpenseBars({ data = [] }) {
-  const rows = data.map((d) => ({ ...d, label: dayjs(`${d.month}-01`).format('MMM') }));
+export default function IncomeExpenseBars({ data = [], granularity = 'monthly' }) {
+  const toLabel = PERIOD_LABEL[granularity] || PERIOD_LABEL.monthly;
+  const rows = data.map((d) => ({ ...d, label: toLabel(d.period) }));
   const empty = rows.every((r) => !r.income && !r.expense);
   if (empty) {
     return <p className="text-sm text-content-muted py-6 text-center">Nothing to chart yet</p>;

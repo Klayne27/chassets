@@ -38,7 +38,6 @@ export default function CalendarPage() {
   );
 
   const todayKey = dayjs().format('YYYY-MM-DD');
-  const isCurrentMonth = month === dayjs().format('YYYY-MM');
   const shift = (n) => setMonth(dayjs(`${month}-01`).add(n, 'month').format('YYYY-MM'));
 
   return (
@@ -52,12 +51,7 @@ export default function CalendarPage() {
         <span className="font-display font-bold w-40 text-center">
           {dayjs(`${month}-01`).format('MMMM YYYY')}
         </span>
-        <button
-          className="icon-btn"
-          onClick={() => shift(1)}
-          disabled={isCurrentMonth}
-          aria-label="Next month"
-        >
+        <button className="icon-btn" onClick={() => shift(1)} aria-label="Next month">
           <ChevronRight className="w-5 h-5" />
         </button>
       </div>

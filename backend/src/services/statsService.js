@@ -177,10 +177,20 @@ export async function balanceHistory(from, to, accountId = null) {
   return points;
 }
 
-// Last N Manila months: [{ month:'2026-02', income, expense }]
-export async function incomeVsExpense(months = 6) {
-  const n = Math.min(Math.max(months, 1), 24);
-  const start = manilaNow().startOf('month').subtract(n - 1, 'month');
+// Trailing Manila periods: [{ period, income, expense }]. Weekly periods are
+// keyed by their Sunday start ('YYYY-MM-DD'), monthly 'YYYY-MM', yearly 'YYYY'.
+const GRANULARITIES = {
+  weekly: { unit: 'week', count: 8, fmt: 'YYYY-MM-DD' },
+  monthly: { unit: 'month', count: 6, fmt: 'YYYY-MM' },
+  yearly: { unit: 'year', count: 5, fmt: 'YYYY' },
+};
+
+export async function incomeVsExpense(granularity = 'monthly', count) {
+  const g = GRANULARITIES[granularity] || GRANULARITIES.monthly;
+  const n = Math.min(Math.max(count || g.count, 1), 24);
+  const start = manilaNow().startOf(g.unit).subtract(n - 1, g.unit);
+  // Group by Manila day, then bucket into periods here — $dateToString has no
+  // week format, and days-with-activity stays a small result set.
   const rows = await Transaction.aggregate([
     {
       $match: {
@@ -191,19 +201,25 @@ export async function incomeVsExpense(months = 6) {
     {
       $group: {
         _id: {
-          month: { $dateToString: { format: '%Y-%m', date: '$date', timezone: APP_TZ } },
+          day: { $dateToString: { format: '%Y-%m-%d', date: '$date', timezone: APP_TZ } },
           type: '$type',
         },
         total: { $sum: '$amount' },
       },
     },
   ]);
+  const buckets = new Map();
+  for (const r of rows) {
+    const key = dayjs.tz(r._id.day, APP_TZ).startOf(g.unit).format(g.fmt);
+    const entry = buckets.get(key) || { income: 0, expense: 0 };
+    entry[r._id.type] += r.total;
+    buckets.set(key, entry);
+  }
   const result = [];
   for (let i = 0; i < n; i += 1) {
-    const m = start.add(i, 'month').format('YYYY-MM');
-    const get = (t) =>
-      rows.find((r) => r._id.month === m && r._id.type === t)?.total || 0;
-    result.push({ month: m, income: get('income'), expense: get('expense') });
+    const period = start.add(i, g.unit).format(g.fmt);
+    const totals = buckets.get(period) || { income: 0, expense: 0 };
+    result.push({ period, income: totals.income, expense: totals.expense });
   }
   return result;
 }

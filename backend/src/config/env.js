@@ -5,7 +5,7 @@ const isProd = process.env.NODE_ENV === 'production';
 export const config = {
   isProd,
   port: Number(process.env.PORT) || 5000,
-  mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/budget',
+  mongoUri: process.env.MONGODB_URI,
   jwtSecret: process.env.JWT_SECRET || (isProd ? '' : 'dev-secret-do-not-use-in-prod'),
   corsOrigin: process.env.CORS_ORIGIN || '',
   // Render sets RENDER_EXTERNAL_URL automatically; SELF_URL is a manual override.
