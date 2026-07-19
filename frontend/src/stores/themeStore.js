@@ -16,7 +16,7 @@ export const useThemeStore = create(
 // Light-mode page-surface hex per theme (mirrors the --surface tokens) so the
 // browser chrome / PWA titlebar follows the active theme.
 const THEME_SURFACE = {
-  pink: '#d8c7ef',
+  pink: '#f8c8d8',
   blue: '#c5ddf5',
   lavender: '#d8c7ef',
   mint: '#cfe6df',
