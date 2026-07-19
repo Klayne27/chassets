@@ -60,12 +60,8 @@ export default function RecurringForm({ charge = null, onDone }) {
     (c) => c.kind === (form.type === 'income' ? 'income' : 'expense')
   );
 
-  const toggleTag = (id) =>
-    set({
-      tagIds: form.tagIds.includes(id)
-        ? form.tagIds.filter((t) => t !== id)
-        : [...form.tagIds, id],
-    });
+  // Single tag only — matches the transaction form's rule.
+  const toggleTag = (id) => set({ tagIds: form.tagIds.includes(id) ? [] : [id] });
 
   const handleSubmit = (e) => {
     e.preventDefault();

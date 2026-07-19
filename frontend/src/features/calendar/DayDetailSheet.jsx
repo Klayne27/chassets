@@ -44,7 +44,13 @@ export default function DayDetailSheet({ day, onClose }) {
     { expense: 0, income: 0 }
   );
 
-  const addForDay = () => openSheet('transaction', { defaultDate: day });
+  // Close this sheet first — the transaction sheet is its own overlay and
+  // would otherwise open stacked behind it.
+  const openTransaction = (payload) => {
+    onClose();
+    openSheet('transaction', payload);
+  };
+  const addForDay = () => openTransaction({ defaultDate: day });
 
   return (
     <ResponsiveFormShell
@@ -84,7 +90,7 @@ export default function DayDetailSheet({ day, onClose }) {
                 categoryMap={byId(categories)}
                 accountMap={byId(accounts)}
                 tagMap={byId(tags)}
-                onClick={() => openSheet('transaction', { transaction: tx })}
+                onClick={() => openTransaction({ transaction: tx })}
               />
             ))}
           </div>

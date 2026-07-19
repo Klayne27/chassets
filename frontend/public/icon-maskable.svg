@@ -1,4 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Maskable variant: full-bleed pink, artwork scaled into the safe zone. -->
   <rect width="512" height="512" fill="#f8c8d8"/>
-  <text x="256" y="332" font-family="Arial, sans-serif" font-size="224" font-weight="800" text-anchor="middle" fill="#1a151f">&#8369;</text>
+  <g transform="translate(38.4 38.4) scale(0.85)">
+    <circle cx="123" cy="115" r="48" fill="#1a151f"/>
+    <circle cx="114" cy="106" r="48" fill="#f7cf54" stroke="#1a151f" stroke-width="10"/>
+    <circle cx="114" cy="106" r="33" fill="none" stroke="#1a151f" stroke-width="5"/>
+    <path d="M103 128 L103 84 L115 84 A12 12 0 0 1 115 108 L103 108" fill="none"
+          stroke="#1a151f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M92 90 H134 M92 98 H134" fill="none"
+          stroke="#1a151f" stroke-width="6" stroke-linecap="round"/>
+    <path d="M373.4 372.7 A152 152 0 1 1 373.4 177.3 L319.8 222.3 A82 82 0 1 0 319.8 327.7 Z"
+          fill="#1a151f"/>
+    <path d="M360.4 359.7 A152 152 0 1 1 360.4 164.3 L306.8 209.3 A82 82 0 1 0 306.8 314.7 Z"
+          fill="#fffdf8" stroke="#1a151f" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M383 301 C357 281 349 263 349 249 C349 235 359 225 371 225 C377 225 383 230 383 237 C383 230 389 225 395 225 C407 225 417 235 417 249 C417 263 409 281 383 301 Z"
+          fill="#1a151f"/>
+    <path d="M374 292 C348 272 340 254 340 240 C340 226 350 216 362 216 C368 216 374 221 374 228 C374 221 380 216 386 216 C398 216 408 226 408 240 C408 254 400 272 374 292 Z"
+          fill="#ec5a8d" stroke="#1a151f" stroke-width="10" stroke-linejoin="round"/>
+  </g>
 </svg>

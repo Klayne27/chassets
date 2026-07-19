@@ -15,6 +15,7 @@ import Select from "../../components/ui/Select.jsx";
 import DatePicker from "../../components/ui/DatePicker.jsx";
 import IconByName from "../../components/ui/IconByName.jsx";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.jsx";
+import ImageLightbox from "../../components/ui/ImageLightbox.jsx";
 import { useAccounts } from "../../hooks/queries/useAccounts.js";
 import { useCategories } from "../../hooks/queries/useCategories.js";
 import { useTags } from "../../hooks/queries/useTags.js";
@@ -60,6 +61,7 @@ export default function TransactionForm({
 
   const [uploading, setUploading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const fileRef = useRef(null);
 
   const createMutation = useCreateTransaction();
@@ -74,12 +76,8 @@ export default function TransactionForm({
     (c) => c.kind === (form.type === "income" ? "income" : "expense"),
   );
 
-  const toggleTag = (id) =>
-    set({
-      tagIds: form.tagIds.includes(id)
-        ? form.tagIds.filter((t) => t !== id)
-        : [...form.tagIds, id],
-    });
+  // Single tag only — picking one replaces the selection, tapping it clears.
+  const toggleTag = (id) => set({ tagIds: form.tagIds.includes(id) ? [] : [id] });
 
   const pickReceipt = async (e) => {
     const file = e.target.files?.[0];
@@ -239,11 +237,18 @@ export default function TransactionForm({
         <label className="section-label block mb-1.5">Receipt</label>
         {form.receipt ? (
           <div className="relative inline-block">
-            <img
-              src={form.receipt.url}
-              alt="Receipt"
-              className="h-24 rounded-xl border-2 border-line object-cover"
-            />
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              aria-label="View receipt full size"
+              className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <img
+                src={form.receipt.url}
+                alt="Receipt"
+                className="h-24 rounded-xl border-2 border-line object-cover"
+              />
+            </button>
             <button
               type="button"
               onClick={() => set({ receipt: null })}
@@ -296,6 +301,13 @@ export default function TransactionForm({
           {isEdit ? "Save changes" : "Add"}
         </button>
       </div>
+
+      <ImageLightbox
+        src={form.receipt?.url}
+        alt="Receipt"
+        open={lightboxOpen && Boolean(form.receipt)}
+        onClose={() => setLightboxOpen(false)}
+      />
 
       <ConfirmDialog
         open={confirmDelete}

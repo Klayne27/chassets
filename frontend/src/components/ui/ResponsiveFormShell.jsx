@@ -7,18 +7,27 @@ import { useIsDesktop } from '../../hooks/useIsDesktop.js';
 // Every add/edit flow renders inside this shell exactly once:
 // mobile → bottom sheet (spring slide-up, drag-to-dismiss)
 // desktop → centered modal
+// Overlays can briefly overlap (e.g. the calendar day sheet handing off to the
+// transaction sheet), so the scroll lock is reference-counted — a save/restore
+// of the previous inline style would "restore" the other overlay's 'hidden'
+// and leave the page unscrollable forever.
+let overlayCount = 0;
+
 function useBodyOverlay(open) {
   useEffect(() => {
     if (!open) return;
-    document.body.classList.add('overlay-open');
+    overlayCount += 1;
     // Lock scroll on the real scroller (html). Hiding overflow on body would
     // collapse the page's scroll height (body is height:100%) and snap the
     // scroll position back to the top; the scroller itself keeps its offset.
-    const prev = document.documentElement.style.overflow;
+    document.body.classList.add('overlay-open');
     document.documentElement.style.overflow = 'hidden';
     return () => {
-      document.body.classList.remove('overlay-open');
-      document.documentElement.style.overflow = prev;
+      overlayCount -= 1;
+      if (overlayCount === 0) {
+        document.body.classList.remove('overlay-open');
+        document.documentElement.style.overflow = '';
+      }
     };
   }, [open]);
 }

@@ -62,7 +62,7 @@ export default function CalendarPage() {
       {isLoading ? (
         <SkeletonList count={1} height="h-80" />
       ) : (
-        <div className="card-base p-3 sm:p-4">
+        <div className="card-base p-3 sm:p-4 ">
           <div className="grid grid-cols-7 mb-1">
             {WEEKDAYS.map((w, i) => (
               <div key={i} className="text-center text-[11px] font-bold text-content-muted py-1">

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { PiggyBank } from 'lucide-react';
+import ChaMark from '../../components/ui/ChaMark.jsx';
 import PinPad from './PinPad.jsx';
 import { authApi } from '../../api/endpoints.js';
 import { apiErrorMessage } from '../../api/client.js';
@@ -117,7 +117,7 @@ export default function LockScreen() {
         <div className="w-full max-w-xs">
           <div className="flex flex-col items-center mb-6">
             <div className="w-16 h-16 rounded-2xl bg-accent border-2 border-line shadow-soft grid place-items-center mb-3">
-              <PiggyBank className="w-9 h-9 text-ink" />
+              <ChaMark className="w-9 h-9" />
             </div>
             <span className="font-hand text-4xl">{APP_NAME}</span>
           </div>
