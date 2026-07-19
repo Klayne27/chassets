@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import { motion } from 'framer-motion';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import SegControl from '../../components/ui/SegControl.jsx';
 import Donut from '../../components/charts/Donut.jsx';
 import CategoryDonut from '../../components/charts/CategoryDonut.jsx';
@@ -32,16 +33,33 @@ export default function SpendDonutCard() {
   const [range, setRange] = useState('monthly');
   const [mode, setMode] = useState('category');
   const [direction, setDirection] = useState(0);
+  // 0 = current period; negative steps into the past, positive into the future.
+  const [offset, setOffset] = useState(0);
   const dark = useIsDark();
   const isDesktop = useIsDesktop();
 
-  const rangeWindow = useMemo(() => {
-    const unit = RANGE_UNIT[range];
-    return {
-      from: dayjs().startOf(unit).toISOString(),
-      to: dayjs().endOf(unit).toISOString(),
-    };
-  }, [range]);
+  const pickRange = (r) => {
+    setRange(r);
+    setOffset(0); // switching granularity jumps back to the current period
+  };
+
+  const unit = RANGE_UNIT[range];
+  const base = useMemo(() => dayjs().add(offset, unit), [offset, unit]);
+
+  const rangeWindow = useMemo(
+    () => ({
+      from: base.startOf(unit).toISOString(),
+      to: base.endOf(unit).toISOString(),
+    }),
+    [base, unit]
+  );
+
+  const periodLabel =
+    range === 'weekly'
+      ? `${base.startOf('week').format('MMM D')} – ${base.endOf('week').format('MMM D')}`
+      : range === 'monthly'
+        ? base.format('MMMM YYYY')
+        : base.format('YYYY');
 
   const { data: categories } = useCategories();
   const { data: categoryRows } = useByCategory(rangeWindow);
@@ -98,8 +116,28 @@ export default function SpendDonutCard() {
           options={RANGES}
           value={range}
           className="min-w-[272px]"
-          onChange={setRange}
+          onChange={pickRange}
         />
+      </div>
+
+      <div className="flex items-center justify-center gap-2">
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => setOffset((o) => o - 1)}
+          aria-label={`Previous ${unit}`}
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+        <span className="font-display font-bold text-sm w-44 text-center">{periodLabel}</span>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => setOffset((o) => o + 1)}
+          aria-label={`Next ${unit}`}
+        >
+          <ChevronRight className="w-5 h-5" />
+        </button>
       </div>
       {isDesktop ? (
         <>

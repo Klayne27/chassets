@@ -3,12 +3,14 @@ import AmountInput from '../../components/ui/AmountInput.jsx';
 import IconByName from '../../components/ui/IconByName.jsx';
 import { useCategories } from '../../hooks/queries/useCategories.js';
 import { useUpsertBudget } from '../../hooks/queries/useBudgets.js';
+import { useIsDesktop } from '../../hooks/useIsDesktop.js';
 import { pesosToCentavos, centavosToPesos } from '../../lib/currency.js';
 import { colorHex } from '../../lib/constants.js';
 
 // Create: pick an expense category without a budget yet. Edit: category fixed.
 export default function BudgetForm({ budget = null, existingCategoryIds = [], onDone }) {
   const isEdit = Boolean(budget);
+  const isDesktop = useIsDesktop();
   const { data: categories } = useCategories();
   const [categoryId, setCategoryId] = useState(budget?.categoryId || '');
   const [amount, setAmount] = useState(centavosToPesos(budget?.amount));
@@ -74,7 +76,7 @@ export default function BudgetForm({ budget = null, existingCategoryIds = [], on
 
       <div>
         <label className="section-label block mb-1.5">Monthly budget</label>
-        <AmountInput value={amount} onChange={setAmount} />
+        <AmountInput value={amount} onChange={setAmount} autoFocus={isDesktop && isEdit} />
       </div>
 
       <button

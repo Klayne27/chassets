@@ -2,6 +2,7 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { authApi } from '../../api/endpoints.js';
 import { apiErrorMessage } from '../../api/client.js';
+import { useIsDesktop } from '../../hooks/useIsDesktop.js';
 
 const PinInput = ({ label, value, onChange, autoFocus = false }) => (
   <div>
@@ -21,6 +22,7 @@ const PinInput = ({ label, value, onChange, autoFocus = false }) => (
 );
 
 export default function ChangePinForm({ onDone }) {
+  const isDesktop = useIsDesktop();
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
@@ -44,7 +46,12 @@ export default function ChangePinForm({ onDone }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <PinInput label="Current PIN" value={currentPin} onChange={setCurrentPin} />
+      <PinInput
+        label="Current PIN"
+        value={currentPin}
+        onChange={setCurrentPin}
+        autoFocus={isDesktop}
+      />
       <PinInput label="New PIN" value={newPin} onChange={setNewPin} />
       <PinInput label="Confirm new PIN" value={confirmPin} onChange={setConfirmPin} />
       <button type="submit" className="btn-primary w-full" disabled={busy}>

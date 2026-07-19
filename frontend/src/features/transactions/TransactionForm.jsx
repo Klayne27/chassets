@@ -17,6 +17,7 @@ import IconByName from "../../components/ui/IconByName.jsx";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.jsx";
 import ImageLightbox from "../../components/ui/ImageLightbox.jsx";
 import { useAccounts } from "../../hooks/queries/useAccounts.js";
+import { useIsDesktop } from "../../hooks/useIsDesktop.js";
 import { useCategories } from "../../hooks/queries/useCategories.js";
 import { useTags } from "../../hooks/queries/useTags.js";
 import {
@@ -42,6 +43,7 @@ export default function TransactionForm({
   onDone,
 }) {
   const isEdit = Boolean(transaction);
+  const isDesktop = useIsDesktop();
   const { data: accounts } = useAccounts();
   const { data: categories } = useCategories();
   const { data: tags } = useTags();
@@ -131,7 +133,11 @@ export default function TransactionForm({
 
       <div>
         <label className="section-label block mb-1.5">Amount</label>
-        <AmountInput value={form.amount} onChange={(amount) => set({ amount })} />
+        <AmountInput
+          value={form.amount}
+          onChange={(amount) => set({ amount })}
+          autoFocus={isDesktop && !isEdit}
+        />
       </div>
 
       <div className={form.type === "transfer" ? "grid grid-cols-2 gap-3" : ""}>

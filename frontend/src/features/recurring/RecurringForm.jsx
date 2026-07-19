@@ -16,6 +16,7 @@ import {
   useDeleteRecurring,
 } from '../../hooks/queries/useRecurring.js';
 import { pesosToCentavos, centavosToPesos } from '../../lib/currency.js';
+import { useIsDesktop } from '../../hooks/useIsDesktop.js';
 import { inputDate } from '../../lib/dates.js';
 import { colorHex } from '../../lib/constants.js';
 
@@ -31,6 +32,7 @@ const FREQUENCIES = [
 
 export default function RecurringForm({ charge = null, onDone }) {
   const isEdit = Boolean(charge);
+  const isDesktop = useIsDesktop();
   const { data: accounts } = useAccounts();
   const { data: categories } = useCategories();
   const { data: tags } = useTags();
@@ -94,6 +96,7 @@ export default function RecurringForm({ charge = null, onDone }) {
           onChange={(e) => set({ name: e.target.value })}
           placeholder="e.g. Netflix, Rent, Salary"
           required
+          autoFocus={isDesktop}
         />
       </div>
 

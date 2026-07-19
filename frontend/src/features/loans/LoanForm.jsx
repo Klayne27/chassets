@@ -6,6 +6,7 @@ import Select from '../../components/ui/Select.jsx';
 import DatePicker from '../../components/ui/DatePicker.jsx';
 import { useAccounts } from '../../hooks/queries/useAccounts.js';
 import { useCreateLoan, useUpdateLoan } from '../../hooks/queries/useLoans.js';
+import { useIsDesktop } from '../../hooks/useIsDesktop.js';
 import { pesosToCentavos, centavosToPesos } from '../../lib/currency.js';
 import { inputDate } from '../../lib/dates.js';
 
@@ -16,6 +17,7 @@ const DIRECTIONS = [
 
 export default function LoanForm({ loan = null, onDone }) {
   const isEdit = Boolean(loan);
+  const isDesktop = useIsDesktop();
   const { data: accounts } = useAccounts();
   const [form, setForm] = useState({
     personName: loan?.personName || '',
@@ -72,6 +74,7 @@ export default function LoanForm({ loan = null, onDone }) {
           onChange={(e) => set({ personName: e.target.value })}
           placeholder="e.g. Maria, Kuya Jun"
           required
+          autoFocus={isDesktop && !isEdit}
         />
       </div>
 

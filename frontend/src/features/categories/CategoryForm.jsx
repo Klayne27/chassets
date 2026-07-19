@@ -3,6 +3,7 @@ import SegControl from '../../components/ui/SegControl.jsx';
 import IconByName, { ICON_NAMES } from '../../components/ui/IconByName.jsx';
 import { PALETTE } from '../../lib/constants.js';
 import { useCreateCategory, useUpdateCategory } from '../../hooks/queries/useCategories.js';
+import { useIsDesktop } from '../../hooks/useIsDesktop.js';
 
 const KINDS = [
   { value: 'expense', label: 'Expense' },
@@ -11,6 +12,7 @@ const KINDS = [
 
 export default function CategoryForm({ category = null, onDone }) {
   const isEdit = Boolean(category);
+  const isDesktop = useIsDesktop();
   const [form, setForm] = useState({
     name: category?.name || '',
     kind: category?.kind || 'expense',
@@ -40,6 +42,7 @@ export default function CategoryForm({ category = null, onDone }) {
           onChange={(e) => set({ name: e.target.value })}
           placeholder="e.g. Groceries"
           required
+          autoFocus={isDesktop}
         />
       </div>
 

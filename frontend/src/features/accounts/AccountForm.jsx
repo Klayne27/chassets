@@ -5,11 +5,13 @@ import IconByName from '../../components/ui/IconByName.jsx';
 import { ACCOUNT_TYPES, PALETTE, colorHex } from '../../lib/constants.js';
 import { pesosToCentavos, centavosToPesos } from '../../lib/currency.js';
 import { useCreateAccount, useUpdateAccount } from '../../hooks/queries/useAccounts.js';
+import { useIsDesktop } from '../../hooks/useIsDesktop.js';
 
 const ACCOUNT_ICONS = ['wallet', 'piggy-bank', 'banknote', 'credit-card', 'coins'];
 
 export default function AccountForm({ account = null, onDone }) {
   const isEdit = Boolean(account);
+  const isDesktop = useIsDesktop();
   const [form, setForm] = useState({
     name: account?.name || '',
     type: account?.type || 'cash',
@@ -54,6 +56,7 @@ export default function AccountForm({ account = null, onDone }) {
           onChange={(e) => set({ name: e.target.value })}
           placeholder="e.g. GCash, BPI, Wallet"
           required
+          autoFocus={isDesktop}
         />
       </div>
 
