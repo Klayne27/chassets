@@ -94,11 +94,20 @@ export default function SpendDonutCard() {
     <div className="card-base p-5 space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <p className="section-label">Spending breakdown</p>
-        <SegControl options={RANGES} value={range} onChange={setRange} />
+        <SegControl
+          options={RANGES}
+          value={range}
+          className="min-w-[272px]"
+          onChange={setRange}
+        />
       </div>
       {isDesktop ? (
         <>
-          <SegControl options={MODES} value={mode} onChange={setMode} />
+          <SegControl
+            options={MODES}
+            value={mode}
+            onChange={setMode}
+          />
           {chart}
         </>
       ) : (
@@ -116,7 +125,7 @@ export default function SpendDonutCard() {
               }}
               initial={{ x: direction * 60, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+              transition={{ type: "spring", stiffness: 380, damping: 34 }}
             >
               {chart}
             </motion.div>
@@ -126,7 +135,7 @@ export default function SpendDonutCard() {
               <span
                 key={m.value}
                 className={`h-1.5 rounded-full transition-all duration-200 ${
-                  m.value === mode ? 'w-4 bg-content' : 'w-1.5 bg-content/25'
+                  m.value === mode ? "w-4 bg-content" : "w-1.5 bg-content/25"
                 }`}
               />
             ))}

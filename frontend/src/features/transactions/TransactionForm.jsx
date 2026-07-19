@@ -127,7 +127,7 @@ export default function TransactionForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <SegControl options={TYPES} value={form.type} className="min-w-[276px]" onChange={(type) => set({ type })} />
+      <SegControl options={TYPES} value={form.type}  onChange={(type) => set({ type })} />
 
       <div>
         <label className="section-label block mb-1.5">Amount</label>
@@ -301,13 +301,6 @@ export default function TransactionForm({
           {isEdit ? "Save changes" : "Add"}
         </button>
       </div>
-
-      <ImageLightbox
-        src={form.receipt?.url}
-        alt="Receipt"
-        open={lightboxOpen && Boolean(form.receipt)}
-        onClose={() => setLightboxOpen(false)}
-      />
 
       <ConfirmDialog
         open={confirmDelete}
