@@ -109,7 +109,7 @@ export default function ProfilePage() {
       <TagManager />
 
       <p className="text-center font-hand text-xl text-content-faint pt-2">
-        made with love, for Lea Charlotte C. Garcia 💌
+        made with love, for you 💌
       </p>
 
       <ResponsiveFormShell open={pinOpen} onClose={() => setPinOpen(false)} title="Change PIN">
