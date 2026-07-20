@@ -1,8 +1,12 @@
+import mongoose from 'mongoose';
 import Transaction from '../models/Transaction.js';
 import Account from '../models/Account.js';
 import Category from '../models/Category.js';
 import Budget from '../models/Budget.js';
 import { APP_TZ, dayjs, manilaNow } from '../utils/dates.js';
+
+// $match doesn't cast strings the way .find() does — force a real ObjectId.
+const uid = (userId) => new mongoose.Types.ObjectId(String(userId));
 
 // 'YYYY-MM' → Manila month window (defaults to the current month).
 export function monthWindow(month) {
@@ -23,12 +27,15 @@ export function parseRange(query) {
   return { from, to };
 }
 
-const dateMatch = (from, to) => ({ date: { $gte: from, $lte: to } });
+const dateMatch = (userId, from, to) => ({
+  userId: uid(userId),
+  date: { $gte: from, $lte: to },
+});
 
 // { income, expense, net } for a range — transfers excluded by nature.
-export async function summary(from, to) {
+export async function summary(userId, from, to) {
   const rows = await Transaction.aggregate([
-    { $match: { ...dateMatch(from, to), type: { $in: ['expense', 'income'] } } },
+    { $match: { ...dateMatch(userId, from, to), type: { $in: ['expense', 'income'] } } },
     { $group: { _id: '$type', total: { $sum: '$amount' } } },
   ]);
   const get = (t) => rows.find((r) => r._id === t)?.total || 0;
@@ -38,9 +45,9 @@ export async function summary(from, to) {
 }
 
 // [{ categoryId, name, color, icon, total }] sorted by total desc.
-export async function byCategory(from, to, type = 'expense') {
+export async function byCategory(userId, from, to, type = 'expense') {
   return Transaction.aggregate([
-    { $match: { ...dateMatch(from, to), type } },
+    { $match: { ...dateMatch(userId, from, to), type } },
     { $group: { _id: '$categoryId', total: { $sum: '$amount' }, count: { $sum: 1 } } },
     { $lookup: { from: 'categories', localField: '_id', foreignField: '_id', as: 'category' } },
     { $unwind: { path: '$category', preserveNullAndEmptyArrays: true } },
@@ -60,9 +67,9 @@ export async function byCategory(from, to, type = 'expense') {
 }
 
 // Spend per tag (expenses) — [{ tagId, name, total }] desc.
-export async function byTag(from, to) {
+export async function byTag(userId, from, to) {
   return Transaction.aggregate([
-    { $match: { ...dateMatch(from, to), type: 'expense', 'tagIds.0': { $exists: true } } },
+    { $match: { ...dateMatch(userId, from, to), type: 'expense', 'tagIds.0': { $exists: true } } },
     { $unwind: '$tagIds' },
     { $group: { _id: '$tagIds', total: { $sum: '$amount' }, count: { $sum: 1 } } },
     { $lookup: { from: 'tags', localField: '_id', foreignField: '_id', as: 'tag' } },
@@ -81,12 +88,12 @@ export async function byTag(from, to) {
 }
 
 // Budgets joined with month-to-date spend for the given month.
-export async function budgetsWithSpent(month) {
+export async function budgetsWithSpent(userId, month) {
   const { from, to, label } = monthWindow(month);
   const [budgets, spentRows, categories] = await Promise.all([
-    Budget.find().lean(),
-    byCategory(from, to, 'expense'),
-    Category.find().select('name color icon sortOrder').lean(),
+    Budget.find({ userId }).lean(),
+    byCategory(userId, from, to, 'expense'),
+    Category.find({ userId }).select('name color icon sortOrder').lean(),
   ]);
   const categoryMap = Object.fromEntries(categories.map((c) => [String(c._id), c]));
   const spentMap = Object.fromEntries(spentRows.map((r) => [String(r.categoryId), r.total]));
@@ -120,11 +127,13 @@ const netEffect = (tx) =>
 
 // Daily running balance. All accounts (incl. archived) → net worth;
 // accountId → that account's own balance line.
-export async function balanceHistory(from, to, accountId = null) {
-  const accounts = await Account.find().select('type startingBalance').lean();
+export async function balanceHistory(userId, from, to, accountId = null) {
+  const accounts = await Account.find({ userId }).select('type startingBalance').lean();
   const accountType = Object.fromEntries(accounts.map((a) => [String(a._id), a.type]));
 
-  const filter = accountId ? { $or: [{ accountId }, { toAccountId: accountId }] } : {};
+  const filter = accountId
+    ? { userId, $or: [{ accountId }, { toAccountId: accountId }] }
+    : { userId };
   const txs = await Transaction.find(filter)
     .select('type amount accountId toAccountId date')
     .sort({ date: 1 })
@@ -185,7 +194,7 @@ const GRANULARITIES = {
   yearly: { unit: 'year', count: 5, fmt: 'YYYY' },
 };
 
-export async function incomeVsExpense(granularity = 'monthly', count) {
+export async function incomeVsExpense(userId, granularity = 'monthly', count) {
   const g = GRANULARITIES[granularity] || GRANULARITIES.monthly;
   const n = Math.min(Math.max(count || g.count, 1), 24);
   const start = manilaNow().startOf(g.unit).subtract(n - 1, g.unit);
@@ -194,6 +203,7 @@ export async function incomeVsExpense(granularity = 'monthly', count) {
   const rows = await Transaction.aggregate([
     {
       $match: {
+        userId: uid(userId),
         date: { $gte: start.toDate() },
         type: { $in: ['expense', 'income'] },
       },
@@ -226,9 +236,9 @@ export async function incomeVsExpense(granularity = 'monthly', count) {
 
 // Per-day expense/income/count for a date range.
 // [{ day:'2026-07-01', expense, income, count }] — only days with activity.
-export async function byDayRange(from, to) {
+export async function byDayRange(userId, from, to) {
   const rows = await Transaction.aggregate([
-    { $match: { ...dateMatch(from, to) } },
+    { $match: { ...dateMatch(userId, from, to) } },
     {
       $group: {
         _id: {
@@ -253,19 +263,19 @@ export async function byDayRange(from, to) {
 }
 
 // The month's calendar grid rides on the same per-day aggregation.
-export async function calendar(month) {
+export async function calendar(userId, month) {
   const { from, to, label } = monthWindow(month);
-  return { month: label, days: await byDayRange(from, to) };
+  return { month: label, days: await byDayRange(userId, from, to) };
 }
 
 // Recap of a month: totals, top categories, deltas vs the month before it.
-export async function monthlySummary(month) {
+export async function monthlySummary(userId, month) {
   const { from, to, label } = monthWindow(month);
   const prev = monthWindow(dayjs(from).tz(APP_TZ).subtract(1, 'month').format('YYYY-MM'));
   const [current, previous, topCategories] = await Promise.all([
-    summary(from, to),
-    summary(prev.from, prev.to),
-    byCategory(from, to, 'expense'),
+    summary(userId, from, to),
+    summary(userId, prev.from, prev.to),
+    byCategory(userId, from, to, 'expense'),
   ]);
   return {
     month: label,

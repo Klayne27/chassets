@@ -58,22 +58,26 @@ const run = async () => {
   r = await req('POST', '/auth/setup', { pin: '12', name: 'Test' });
   check('setup rejects short pin', r.status === 400);
   r = await req('POST', '/auth/setup', { pin: '2468', name: 'Test' });
-  check('setup returns token', r.status === 201 && Boolean(r.data.token));
-  r = await req('POST', '/auth/setup', { pin: '1357' });
-  check('second setup blocked', r.status === 409);
+  check(
+    'setup returns token + user',
+    r.status === 201 && Boolean(r.data.token) && r.data.user.name === 'Test'
+  );
+  const userAId = r.data.user._id;
 
-  // unlock + lockout backoff
-  r = await req('POST', '/auth/unlock', { pin: '0000' });
+  // unlock + lockout backoff (per profile)
+  r = await req('POST', '/auth/unlock', { userId: userAId, pin: '0000' });
   check('wrong pin 401 w/ attemptsLeft', r.status === 401 && r.data.error.attemptsLeft === 4);
-  for (let i = 0; i < 4; i += 1) r = await req('POST', '/auth/unlock', { pin: '0000' });
+  for (let i = 0; i < 4; i += 1) {
+    r = await req('POST', '/auth/unlock', { userId: userAId, pin: '0000' });
+  }
   check('5th failure locks out', r.status === 429 && r.data.error.retryAfterMs > 0);
-  r = await req('POST', '/auth/unlock', { pin: '2468' });
+  r = await req('POST', '/auth/unlock', { userId: userAId, pin: '2468' });
   check('locked out even with right pin', r.status === 429);
 
   // reset lockout directly (can't wait 30s in a smoke test)
   const { default: User } = await import('../models/User.js');
-  await User.updateOne({}, { failedAttempts: 0, lockedUntil: null });
-  r = await req('POST', '/auth/unlock', { pin: '2468' });
+  await User.updateOne({ _id: userAId }, { failedAttempts: 0, lockedUntil: null });
+  r = await req('POST', '/auth/unlock', { userId: userAId, pin: '2468' });
   check('unlock works after lockout clears', r.status === 200 && Boolean(r.data.token));
   token = r.data.token;
 
@@ -82,7 +86,7 @@ const run = async () => {
   check('change-pin rejects wrong current', r.status === 401);
   r = await req('POST', '/auth/change-pin', { currentPin: '2468', newPin: '135790' });
   check('change-pin works', r.status === 200);
-  r = await req('POST', '/auth/unlock', { pin: '135790' });
+  r = await req('POST', '/auth/unlock', { userId: userAId, pin: '135790' });
   check('unlock with new 6-digit pin', r.status === 200);
   token = r.data.token;
 
@@ -115,6 +119,21 @@ const run = async () => {
   check('account archived (soft)', r.status === 200 && r.data.isArchived === true);
   r = await req('GET', '/accounts');
   check('archived hidden from list', r.status === 200 && r.data.length === 1);
+
+  // ---- multi-profile isolation ----
+  r = await req('POST', '/auth/setup', { pin: '1357', name: 'Second' });
+  check('second profile created', r.status === 201 && r.data.user.name === 'Second');
+  const tokenA = token;
+  token = r.data.token; // act as profile B
+  r = await req('GET', '/accounts');
+  check('other profile sees no accounts', r.status === 200 && r.data.length === 0);
+  r = await req('GET', '/categories');
+  check('other profile has own 22 categories', r.status === 200 && r.data.length === 22);
+  r = await req('GET', '/auth/status');
+  check('status lists both profiles', r.status === 200 && r.data.users.length === 2);
+  r = await req('GET', '/me');
+  check('me follows the token', r.status === 200 && r.data.name === 'Second');
+  token = tokenA; // back to profile A for the rest of the suite
 
   // categories + tags CRUD, case-insensitive uniqueness
   r = await req('POST', '/categories', { name: 'Groceries', kind: 'expense' });

@@ -5,11 +5,11 @@ import User from '../models/User.js';
 import { webpush, webpushConfigured } from '../config/webpush.js';
 import { APP_TZ, dayjs, manilaNow, startOfMonthManila, endOfMonthManila } from '../utils/dates.js';
 
-// Send a push to every stored subscription; prune the ones the browser has
-// expired (410/404). Silent no-op when VAPID isn't configured.
-export async function sendPush({ title, body, url = '/' }) {
+// Send a push to every subscription of ONE user; prune the ones the browser
+// has expired (410/404). Silent no-op when VAPID isn't configured.
+export async function sendPush(userId, { title, body, url = '/' }) {
   if (!webpushConfigured) return;
-  const user = await User.findOne().select('pushSubscriptions');
+  const user = await User.findById(userId).select('pushSubscriptions');
   if (!user?.pushSubscriptions?.length) return;
 
   const payload = JSON.stringify({ title, body, url });
@@ -32,8 +32,8 @@ export async function sendPush({ title, body, url = '/' }) {
   }
 }
 
-const prefEnabled = async (key) => {
-  const user = await User.findOne().select('notificationPrefs');
+const prefEnabled = async (userId, key) => {
+  const user = await User.findById(userId).select('notificationPrefs');
   return Boolean(user?.notificationPrefs?.[key]);
 };
 
@@ -41,9 +41,9 @@ const peso = (centavos) => `₱${(centavos / 100).toLocaleString('en-PH', { mini
 
 // ---- recurring: auto-post + reminder notifications ----
 export async function notifyAutoPost(charge) {
-  if (!(await prefEnabled('autoPostReceipts'))) return;
+  if (!(await prefEnabled(charge.userId, 'autoPostReceipts'))) return;
   const verb = charge.type === 'income' ? 'received' : 'posted';
-  await sendPush({
+  await sendPush(charge.userId, {
     title: 'Recurring charge posted',
     body: `${peso(charge.amount)} ${verb} for ${charge.name}`,
     url: '/transactions',
@@ -51,9 +51,9 @@ export async function notifyAutoPost(charge) {
 }
 
 export async function notifyReminder(charge) {
-  if (!(await prefEnabled('billReminders'))) return;
+  if (!(await prefEnabled(charge.userId, 'billReminders'))) return;
   const due = dayjs(charge.nextDueDate).tz(APP_TZ).format('MMM D');
-  await sendPush({
+  await sendPush(charge.userId, {
     title: 'Upcoming bill',
     body: `${charge.name} (${peso(charge.amount)}) is due ${due}`,
     url: '/recurring',
@@ -64,7 +64,7 @@ export async function notifyReminder(charge) {
 export async function runTransactionAlerts(tx) {
   try {
     await checkLowBalance(tx);
-    if (tx.type === 'expense' && tx.categoryId) await checkBudget(tx.categoryId);
+    if (tx.type === 'expense' && tx.categoryId) await checkBudget(tx.userId, tx.categoryId);
   } catch (err) {
     console.warn('Alert check failed:', err.message);
   }
@@ -73,7 +73,7 @@ export async function runTransactionAlerts(tx) {
 async function checkLowBalance(tx) {
   const ids = [tx.accountId];
   if (tx.type === 'transfer' && tx.toAccountId) ids.push(tx.toAccountId);
-  const enabled = await prefEnabled('lowBalance');
+  const enabled = await prefEnabled(tx.userId, 'lowBalance');
 
   for (const id of ids) {
     const account = await Account.findById(id);
@@ -85,7 +85,7 @@ async function checkLowBalance(tx) {
         account.lowBalanceNotifiedAt = new Date();
         await account.save();
         if (enabled) {
-          await sendPush({
+          await sendPush(tx.userId, {
             title: 'Low balance',
             body: `${account.name} is down to ${peso(account.balance)}`,
             url: '/accounts',
@@ -102,8 +102,8 @@ async function checkLowBalance(tx) {
 const sameMonth = (stamp) =>
   stamp && dayjs(stamp).tz(APP_TZ).isSame(manilaNow(), 'month');
 
-async function checkBudget(categoryId) {
-  const budget = await Budget.findOne({ categoryId });
+async function checkBudget(userId, categoryId) {
+  const budget = await Budget.findOne({ categoryId, userId });
   if (!budget) return;
 
   const from = startOfMonthManila().toDate();
@@ -114,7 +114,7 @@ async function checkBudget(categoryId) {
   ]);
   const spent = row?.total || 0;
   const pct = spent / budget.amount;
-  const enabled = await prefEnabled('budgetAlerts');
+  const enabled = await prefEnabled(userId, 'budgetAlerts');
 
   const category = await import('../models/Category.js').then((m) =>
     m.default.findById(categoryId).select('name')
@@ -126,7 +126,7 @@ async function checkBudget(categoryId) {
     budget.notified100At = new Date();
     await budget.save();
     if (enabled) {
-      await sendPush({
+      await sendPush(userId, {
         title: 'Budget reached',
         body: `${name}: you've spent ${peso(spent)} of ${peso(budget.amount)}`,
         url: '/budgets',
@@ -136,7 +136,7 @@ async function checkBudget(categoryId) {
     budget.notified80At = new Date();
     await budget.save();
     if (enabled) {
-      await sendPush({
+      await sendPush(userId, {
         title: 'Budget almost gone',
         body: `${name}: ${Math.round(pct * 100)}% of ${peso(budget.amount)} used`,
         url: '/budgets',

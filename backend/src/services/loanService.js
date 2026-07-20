@@ -15,15 +15,16 @@ const refreshStatus = (loan) => {
   loan.status = repaidTotal(loan) >= loan.principal ? 'settled' : 'open';
 };
 
-// Linked loan transactions ride on a system "Loans" category (created on
+// Linked loan transactions ride on a per-user "Loans" category (created on
 // demand, case-insensitive lookup so a rename to "loans" still matches).
-async function ensureLoanCategory() {
-  let category = await Category.findOne({ name: 'Loans' }).collation({
+async function ensureLoanCategory(userId) {
+  let category = await Category.findOne({ name: 'Loans', userId }).collation({
     locale: 'en',
     strength: 2,
   });
   if (!category) {
     category = await Category.create({
+      userId,
       name: 'Loans',
       icon: 'coins',
       color: 'butter',
@@ -40,8 +41,8 @@ const originationType = (loan) => (loan.direction === 'lent' ? 'expense' : 'inco
 const repaymentType = (loan) => (loan.direction === 'lent' ? 'income' : 'expense');
 
 async function createLinkedTx(loan, { type, amount, date, note }) {
-  const categoryId = await ensureLoanCategory();
-  return transactionService.createTransaction({
+  const categoryId = await ensureLoanCategory(loan.userId);
+  return transactionService.createTransaction(loan.userId, {
     type,
     amount,
     accountId: loan.accountId,
@@ -51,16 +52,16 @@ async function createLinkedTx(loan, { type, amount, date, note }) {
   });
 }
 
-const bestEffortDeleteTx = async (transactionId) => {
+const bestEffortDeleteTx = async (userId, transactionId) => {
   if (!transactionId) return;
   try {
-    await transactionService.deleteTransaction(transactionId);
+    await transactionService.deleteTransaction(userId, transactionId);
   } catch {
     // already removed from the transactions page — nothing left to reverse
   }
 };
 
-export async function createLoan(body) {
+export async function createLoan(userId, body) {
   const b = body || {};
   if (!b.personName?.trim()) throw new ApiError(400, 'Who is it with?', 'VALIDATION');
   if (!['lent', 'borrowed'].includes(b.direction)) {
@@ -68,13 +69,14 @@ export async function createLoan(body) {
   }
   const principal = toInt(b.principal);
   if (principal <= 0) throw new ApiError(400, 'Amount must be more than zero', 'VALIDATION');
-  if (b.accountId && (!isId(b.accountId) || !(await Account.exists({ _id: b.accountId })))) {
+  if (b.accountId && (!isId(b.accountId) || !(await Account.exists({ _id: b.accountId, userId })))) {
     throw new ApiError(400, 'Account not found', 'VALIDATION');
   }
   const date = b.date ? new Date(b.date) : new Date();
   if (Number.isNaN(date.getTime())) throw new ApiError(400, 'Invalid date', 'VALIDATION');
 
   const loan = await Loan.create({
+    userId,
     personName: b.personName.trim(),
     direction: b.direction,
     principal,
@@ -100,8 +102,8 @@ export async function createLoan(body) {
   return loan;
 }
 
-export async function updateLoan(id, body) {
-  const loan = await Loan.findById(id);
+export async function updateLoan(userId, id, body) {
+  const loan = await Loan.findOne({ _id: id, userId });
   if (!loan) throw new ApiError(404, 'Loan not found', 'NOT_FOUND');
   const b = body || {};
 
@@ -119,7 +121,9 @@ export async function updateLoan(id, body) {
     }
     loan.principal = principal;
     if (loan.transactionId) {
-      await transactionService.updateTransaction(loan.transactionId, { amount: principal });
+      await transactionService.updateTransaction(userId, loan.transactionId, {
+        amount: principal,
+      });
     }
   }
 
@@ -131,8 +135,8 @@ export async function updateLoan(id, body) {
   return loan;
 }
 
-export async function addRepayment(id, body) {
-  const loan = await Loan.findById(id);
+export async function addRepayment(userId, id, body) {
+  const loan = await Loan.findOne({ _id: id, userId });
   if (!loan) throw new ApiError(404, 'Loan not found', 'NOT_FOUND');
   const amount = toInt(body?.amount);
   if (amount <= 0) throw new ApiError(400, 'Amount must be more than zero', 'VALIDATION');
@@ -164,25 +168,25 @@ export async function addRepayment(id, body) {
   return loan;
 }
 
-export async function removeRepayment(id, repaymentId) {
-  const loan = await Loan.findById(id);
+export async function removeRepayment(userId, id, repaymentId) {
+  const loan = await Loan.findOne({ _id: id, userId });
   if (!loan) throw new ApiError(404, 'Loan not found', 'NOT_FOUND');
   const repayment = loan.repayments.id(repaymentId);
   if (!repayment) throw new ApiError(404, 'Repayment not found', 'NOT_FOUND');
 
-  await bestEffortDeleteTx(repayment.transactionId);
+  await bestEffortDeleteTx(userId, repayment.transactionId);
   repayment.deleteOne();
   refreshStatus(loan);
   await loan.save();
   return loan;
 }
 
-export async function deleteLoan(id) {
-  const loan = await Loan.findById(id);
+export async function deleteLoan(userId, id) {
+  const loan = await Loan.findOne({ _id: id, userId });
   if (!loan) throw new ApiError(404, 'Loan not found', 'NOT_FOUND');
   for (const repayment of loan.repayments) {
-    await bestEffortDeleteTx(repayment.transactionId);
+    await bestEffortDeleteTx(userId, repayment.transactionId);
   }
-  await bestEffortDeleteTx(loan.transactionId);
+  await bestEffortDeleteTx(userId, loan.transactionId);
   await loan.deleteOne();
 }

@@ -8,17 +8,20 @@ import { scheduleFieldsFrom, postNow } from '../services/recurringService.js';
 
 const isId = (v) => mongoose.isValidObjectId(v);
 
-async function validateRefs(accountId, categoryId) {
-  if (!isId(accountId) || !(await Account.exists({ _id: accountId }))) {
+async function validateRefs(userId, accountId, categoryId) {
+  if (!isId(accountId) || !(await Account.exists({ _id: accountId, userId }))) {
     throw new ApiError(400, 'Account not found', 'VALIDATION');
   }
-  if (!isId(categoryId) || !(await Category.exists({ _id: categoryId }))) {
+  if (!isId(categoryId) || !(await Category.exists({ _id: categoryId, userId }))) {
     throw new ApiError(400, 'Category not found', 'VALIDATION');
   }
 }
 
 export async function list(req, res) {
-  const charges = await RecurringCharge.find().sort({ isActive: -1, nextDueDate: 1 });
+  const charges = await RecurringCharge.find({ userId: req.userId }).sort({
+    isActive: -1,
+    nextDueDate: 1,
+  });
   res.json(charges);
 }
 
@@ -27,11 +30,12 @@ export async function create(req, res) {
   if (!b.name?.trim()) throw new ApiError(400, 'Name is required', 'VALIDATION');
   const amount = toInt(b.amount);
   if (amount <= 0) throw new ApiError(400, 'Amount must be more than zero', 'VALIDATION');
-  await validateRefs(b.accountId, b.categoryId);
+  await validateRefs(req.userId, b.accountId, b.categoryId);
   if (!b.startDate) throw new ApiError(400, 'Pick a start date', 'VALIDATION');
 
   const schedule = scheduleFieldsFrom(b.startDate, b.frequency);
   const charge = await RecurringCharge.create({
+    userId: req.userId,
     name: b.name.trim(),
     amount,
     type: b.type === 'income' ? 'income' : 'expense',
@@ -47,7 +51,7 @@ export async function create(req, res) {
 }
 
 export async function update(req, res) {
-  const charge = await RecurringCharge.findById(req.params.id);
+  const charge = await RecurringCharge.findOne({ _id: req.params.id, userId: req.userId });
   if (!charge) throw new ApiError(404, 'Recurring charge not found', 'NOT_FOUND');
   const b = req.body || {};
 
@@ -59,7 +63,11 @@ export async function update(req, res) {
   }
   if (b.type) charge.type = b.type === 'income' ? 'income' : 'expense';
   if (b.accountId || b.categoryId) {
-    await validateRefs(b.accountId || charge.accountId, b.categoryId || charge.categoryId);
+    await validateRefs(
+      req.userId,
+      b.accountId || charge.accountId,
+      b.categoryId || charge.categoryId
+    );
     if (b.accountId) charge.accountId = b.accountId;
     if (b.categoryId) charge.categoryId = b.categoryId;
   }
@@ -83,12 +91,15 @@ export async function update(req, res) {
 }
 
 export async function remove(req, res) {
-  const charge = await RecurringCharge.findByIdAndDelete(req.params.id);
+  const charge = await RecurringCharge.findOneAndDelete({
+    _id: req.params.id,
+    userId: req.userId,
+  });
   if (!charge) throw new ApiError(404, 'Recurring charge not found', 'NOT_FOUND');
   res.json({ ok: true });
 }
 
 export async function postNowHandler(req, res) {
-  const tx = await postNow(req.params.id);
+  const tx = await postNow(req.userId, req.params.id);
   res.status(201).json(tx);
 }

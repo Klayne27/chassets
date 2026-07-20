@@ -9,7 +9,7 @@ export async function list(req, res) {
   const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
   const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 100);
 
-  const filter = {};
+  const filter = { userId: req.userId };
   if (from || to) {
     filter.date = {};
     if (from) filter.date.$gte = new Date(from);
@@ -35,16 +35,16 @@ export async function list(req, res) {
 }
 
 export async function create(req, res) {
-  const tx = await transactionService.createTransaction(req.body || {});
+  const tx = await transactionService.createTransaction(req.userId, req.body || {});
   res.status(201).json(tx);
 }
 
 export async function update(req, res) {
-  const tx = await transactionService.updateTransaction(req.params.id, req.body || {});
+  const tx = await transactionService.updateTransaction(req.userId, req.params.id, req.body || {});
   res.json(tx);
 }
 
 export async function remove(req, res) {
-  await transactionService.deleteTransaction(req.params.id);
+  await transactionService.deleteTransaction(req.userId, req.params.id);
   res.json({ ok: true });
 }

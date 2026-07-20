@@ -1,5 +1,11 @@
 import Tag from '../models/Tag.js';
 import Category from '../models/Category.js';
+import User from '../models/User.js';
+import Account from '../models/Account.js';
+import Transaction from '../models/Transaction.js';
+import Budget from '../models/Budget.js';
+import RecurringCharge from '../models/RecurringCharge.js';
+import Loan from '../models/Loan.js';
 
 const DEFAULT_TAGS = ['wants', 'needs', 'House', 'travel'];
 
@@ -30,19 +36,50 @@ const DEFAULT_CATEGORIES = [
   { name: 'Others', icon: 'coins', color: 'pastel-pink', kind: 'income', sortOrder: 21 },
 ];
 
-// Idempotent — safe to run on every server boot. Categories are filled in
-// per-name so existing databases pick up newly added defaults.
-export async function ensureSeeded() {
-  if ((await Tag.countDocuments()) === 0) {
-    await Tag.insertMany(DEFAULT_TAGS.map((name) => ({ name })));
-    console.log('Seeded default tags');
+// Give one profile its starter tags + categories. Idempotent per user —
+// categories are filled in per-name so existing profiles pick up newly added
+// defaults too.
+export async function seedUserDefaults(userId) {
+  if (!(await Tag.exists({ userId }))) {
+    await Tag.insertMany(DEFAULT_TAGS.map((name) => ({ name, userId })));
   }
   const have = new Set(
-    (await Category.find().select('name').lean()).map((c) => c.name.toLowerCase())
+    (await Category.find({ userId }).select('name').lean()).map((c) => c.name.toLowerCase())
   );
   const missing = DEFAULT_CATEGORIES.filter((c) => !have.has(c.name.toLowerCase()));
   if (missing.length) {
-    await Category.insertMany(missing);
-    console.log(`Seeded ${missing.length} default categories`);
+    await Category.insertMany(missing.map((c) => ({ ...c, userId })));
+    console.log(`Seeded ${missing.length} default categories for ${userId}`);
   }
+}
+
+const SCOPED_MODELS = [Account, Category, Tag, Transaction, Budget, RecurringCharge, Loan];
+
+// Idempotent — safe to run on every server boot.
+// 1. Multi-user migration: docs created before per-profile scoping have no
+//    userId; claim them for the oldest profile (the original owner).
+// 2. Rebuild indexes so the old global-unique name indexes become per-user.
+// 3. Top up every profile with any newly added default categories/tags.
+export async function ensureSeeded() {
+  const first = await User.findOne().sort({ createdAt: 1 }).select('_id');
+  if (first) {
+    for (const Model of SCOPED_MODELS) {
+      const { modifiedCount } = await Model.updateMany(
+        { userId: { $exists: false } },
+        { $set: { userId: first._id } }
+      );
+      if (modifiedCount) {
+        console.log(`Migrated ${modifiedCount} ${Model.modelName} doc(s) to first profile`);
+      }
+    }
+  }
+  for (const Model of [Category, Tag, Budget]) {
+    try {
+      await Model.syncIndexes();
+    } catch (err) {
+      console.warn(`Index sync failed for ${Model.modelName}:`, err.message);
+    }
+  }
+  const users = await User.find().select('_id').lean();
+  for (const user of users) await seedUserDefaults(user._id);
 }

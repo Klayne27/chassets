@@ -70,6 +70,7 @@ async function postDueCharges() {
     }
 
     const tx = await transactionService.createTransaction(
+      charge.userId,
       {
         type: charge.type,
         amount: charge.amount,
@@ -116,10 +117,11 @@ export async function runDueTasks() {
 }
 
 // Manual "post it now" — posts today and rolls the schedule forward one period.
-export async function postNow(id) {
-  const charge = await RecurringCharge.findById(id);
+export async function postNow(userId, id) {
+  const charge = await RecurringCharge.findOne({ _id: id, userId });
   if (!charge) throw new ApiError(404, 'Recurring charge not found', 'NOT_FOUND');
   const tx = await transactionService.createTransaction(
+    userId,
     {
       type: charge.type,
       amount: charge.amount,

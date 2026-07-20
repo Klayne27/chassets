@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 // amount OWED; available credit = creditLimit - balance.
 const accountSchema = new mongoose.Schema(
   {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     name: { type: String, required: true, trim: true },
     type: { type: String, enum: ['cash', 'debit', 'credit'], required: true },
     balance: { type: Number, default: 0 },

@@ -34,7 +34,7 @@ async function applyEffects(tx, multiplier) {
 
 const isId = (v) => mongoose.isValidObjectId(v);
 
-async function validateAndNormalize(body) {
+async function validateAndNormalize(userId, body) {
   const type = body.type;
   if (!['expense', 'income', 'transfer'].includes(type)) {
     throw new ApiError(400, 'Invalid transaction type', 'VALIDATION');
@@ -42,14 +42,14 @@ async function validateAndNormalize(body) {
   const amount = toInt(body.amount);
   if (amount <= 0) throw new ApiError(400, 'Amount must be more than zero', 'VALIDATION');
 
-  if (!isId(body.accountId) || !(await Account.exists({ _id: body.accountId }))) {
+  if (!isId(body.accountId) || !(await Account.exists({ _id: body.accountId, userId }))) {
     throw new ApiError(400, 'Account not found', 'VALIDATION');
   }
 
   let toAccountId = null;
   let categoryId = null;
   if (type === 'transfer') {
-    if (!isId(body.toAccountId) || !(await Account.exists({ _id: body.toAccountId }))) {
+    if (!isId(body.toAccountId) || !(await Account.exists({ _id: body.toAccountId, userId }))) {
       throw new ApiError(400, 'Destination account not found', 'VALIDATION');
     }
     if (String(body.toAccountId) === String(body.accountId)) {
@@ -57,7 +57,7 @@ async function validateAndNormalize(body) {
     }
     toAccountId = body.toAccountId;
   } else {
-    if (!isId(body.categoryId) || !(await Category.exists({ _id: body.categoryId }))) {
+    if (!isId(body.categoryId) || !(await Category.exists({ _id: body.categoryId, userId }))) {
       throw new ApiError(400, 'Pick a category', 'VALIDATION');
     }
     categoryId = body.categoryId;
@@ -67,6 +67,7 @@ async function validateAndNormalize(body) {
   if (Number.isNaN(date.getTime())) throw new ApiError(400, 'Invalid date', 'VALIDATION');
 
   return {
+    userId,
     type,
     amount,
     accountId: body.accountId,
@@ -82,18 +83,18 @@ async function validateAndNormalize(body) {
   };
 }
 
-export async function createTransaction(body, extra = {}) {
-  const data = await validateAndNormalize(body);
+export async function createTransaction(userId, body, extra = {}) {
+  const data = await validateAndNormalize(userId, body);
   const tx = await Transaction.create({ ...data, ...extra });
   await applyEffects(tx, 1);
   await runTransactionAlerts(tx); // budget-threshold + low-balance push (best-effort)
   return tx;
 }
 
-export async function updateTransaction(id, body) {
-  const tx = await Transaction.findById(id);
+export async function updateTransaction(userId, id, body) {
+  const tx = await Transaction.findOne({ _id: id, userId });
   if (!tx) throw new ApiError(404, 'Transaction not found', 'NOT_FOUND');
-  const data = await validateAndNormalize({ ...tx.toObject(), ...body });
+  const data = await validateAndNormalize(userId, { ...tx.toObject(), ...body });
   await applyEffects(tx, -1); // reverse old effects
   const oldReceipt = tx.receipt;
   Object.assign(tx, data);
@@ -107,8 +108,8 @@ export async function updateTransaction(id, body) {
   return tx;
 }
 
-export async function deleteTransaction(id) {
-  const tx = await Transaction.findById(id);
+export async function deleteTransaction(userId, id) {
+  const tx = await Transaction.findOne({ _id: id, userId });
   if (!tx) throw new ApiError(404, 'Transaction not found', 'NOT_FOUND');
   await applyEffects(tx, -1);
   await tx.deleteOne();
@@ -117,8 +118,8 @@ export async function deleteTransaction(id) {
 }
 
 // Drift-repair valve: rebuild a balance from the anchor + full history.
-export async function recalculateAccount(accountId) {
-  const account = await Account.findById(accountId);
+export async function recalculateAccount(userId, accountId) {
+  const account = await Account.findOne({ _id: accountId, userId });
   if (!account) throw new ApiError(404, 'Account not found', 'NOT_FOUND');
   const txs = await Transaction.find({
     $or: [{ accountId }, { toAccountId: accountId }],

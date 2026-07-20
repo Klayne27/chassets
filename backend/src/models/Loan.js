@@ -19,6 +19,7 @@ const repaymentSchema = new mongoose.Schema(
 
 const loanSchema = new mongoose.Schema(
   {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     personName: { type: String, required: true, trim: true },
     direction: { type: String, enum: ['lent', 'borrowed'], required: true },
     principal: { type: Number, required: true, min: 1 }, // centavos

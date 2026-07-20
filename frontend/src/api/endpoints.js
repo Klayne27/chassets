@@ -2,8 +2,8 @@ import { api } from './client.js';
 
 export const authApi = {
   status: () => api.get('/auth/status').then((r) => r.data),
-  setup: (body) => api.post('/auth/setup', body).then((r) => r.data),
-  unlock: (pin) => api.post('/auth/unlock', { pin }).then((r) => r.data),
+  setup: (body) => api.post('/auth/setup', body).then((r) => r.data), // { name, pin }
+  unlock: (userId, pin) => api.post('/auth/unlock', { userId, pin }).then((r) => r.data),
   changePin: (body) => api.post('/auth/change-pin', body).then((r) => r.data),
 };
 

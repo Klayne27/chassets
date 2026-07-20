@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-// Singleton document — the app has exactly one user.
+// One profile per person sharing the app; each has their own PIN and data.
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, default: '', trim: true },

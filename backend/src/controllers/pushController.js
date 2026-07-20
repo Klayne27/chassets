@@ -15,7 +15,7 @@ export async function subscribe(req, res) {
   if (!endpoint || !keys?.p256dh || !keys?.auth) {
     throw new ApiError(400, 'Invalid subscription', 'VALIDATION');
   }
-  const user = await User.findOne();
+  const user = await User.findById(req.userId);
   if (!user) throw new ApiError(409, 'Not set up yet', 'NOT_INITIALIZED');
 
   // Upsert by endpoint (a device re-subscribing shouldn't create duplicates).
@@ -32,6 +32,6 @@ export async function subscribe(req, res) {
 
 export async function unsubscribe(req, res) {
   const { endpoint } = req.body || {};
-  await User.updateOne({}, { $pull: { pushSubscriptions: { endpoint } } });
+  await User.updateOne({ _id: req.userId }, { $pull: { pushSubscriptions: { endpoint } } });
   res.json({ ok: true });
 }

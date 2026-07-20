@@ -4,7 +4,8 @@ import { toInt, toIntOrNull } from '../utils/money.js';
 import { recalculateAccount } from '../services/transactionService.js';
 
 export async function list(req, res) {
-  const filter = req.query.includeArchived === 'true' ? {} : { isArchived: false };
+  const filter = { userId: req.userId };
+  if (req.query.includeArchived !== 'true') filter.isArchived = false;
   const accounts = await Account.find(filter).sort({ sortOrder: 1, createdAt: 1 });
   res.json(accounts);
 }
@@ -13,6 +14,7 @@ export async function create(req, res) {
   const { name, type, balance, creditLimit, lowBalanceThreshold, icon, color } = req.body || {};
   if (!name?.trim()) throw new ApiError(400, 'Name is required', 'VALIDATION');
   const account = await Account.create({
+    userId: req.userId,
     name: name.trim(),
     type,
     balance: toInt(balance),
@@ -26,7 +28,7 @@ export async function create(req, res) {
 }
 
 export async function update(req, res) {
-  const account = await Account.findById(req.params.id);
+  const account = await Account.findOne({ _id: req.params.id, userId: req.userId });
   if (!account) throw new ApiError(404, 'Account not found', 'NOT_FOUND');
   const body = req.body || {};
   if (typeof body.name === 'string' && body.name.trim()) account.name = body.name.trim();
@@ -53,13 +55,13 @@ export async function update(req, res) {
 }
 
 export async function recalculate(req, res) {
-  const account = await recalculateAccount(req.params.id);
+  const account = await recalculateAccount(req.userId, req.params.id);
   res.json(account);
 }
 
 export async function archive(req, res) {
-  const account = await Account.findByIdAndUpdate(
-    req.params.id,
+  const account = await Account.findOneAndUpdate(
+    { _id: req.params.id, userId: req.userId },
     { isArchived: true },
     { new: true }
   );

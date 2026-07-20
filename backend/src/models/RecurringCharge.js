@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 // fallback from ever double-posting the same occurrence.
 const recurringChargeSchema = new mongoose.Schema(
   {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     name: { type: String, required: true, trim: true },
     amount: { type: Number, required: true, min: 1 }, // centavos
     type: { type: String, enum: ['expense', 'income'], default: 'expense' },
