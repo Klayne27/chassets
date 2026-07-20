@@ -125,12 +125,12 @@ export default function BottomNav() {
           aria-label="More navigation"
           aria-expanded={quickOpen}
           onClick={() => setQuickOpen((v) => !v)}
-          className="absolute left-1/2 -translate-x-1/2 -top-6 z-10 w-14 h-14 rounded-full bg-accent border-2 border-line shadow-fab grid place-items-center
-            transition-all duration-150 ease-out-soft active:translate-y-[2px] active:shadow-press"
+          className={`${quickOpen ? 'shadow-fab bg-surface-2' : ""} absolute left-1/2 -translate-x-1/2 -top-6 z-10 w-14 h-14 rounded-full bg-accent border-2 border-line  grid place-items-center
+            transition-all duration-150 ease-out-soft active:translate-y-[2px] active:shadow-press`}
         >
           <Plus
             className={`w-7 h-7 text-ink transition-transform duration-200 ease-out-soft ${
-              quickOpen ? 'rotate-45' : ''
+              quickOpen ? 'rotate-45 ' : ''
             }`}
             strokeWidth={2.75}
           />
